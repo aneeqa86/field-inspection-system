@@ -1,11 +1,6 @@
-// GET /api/health - liveness and configuration check for scripts/smoke_test_org.py.
-// Reports which settings are present (never their values) so a mis-configured deployment is obvious.
-import { configStatus } from '../src/config.js'
+// GET /api/health - configuration check (and ?deep=1 credential/read/write check) for scripts/smoke_test_org.py.
+import { handleHealth } from '../src/health.js'
 
-export function GET (): Response {
-  const status = configStatus(process.env)
-  return Response.json(
-    { ok: status.ok, service: 'field-inspection-system', version: '1.0.0', checks: status.checks, missing: status.missing },
-    { status: status.ok ? 200 : 503, headers: { 'cache-control': 'no-store' } }
-  )
+export async function GET (request: Request): Promise<Response> {
+  return handleHealth(request, process.env, (input, init) => fetch(input, init))
 }

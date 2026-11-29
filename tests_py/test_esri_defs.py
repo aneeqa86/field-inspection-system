@@ -90,3 +90,19 @@ def test_function_env_from_manifest():
     lines = dict(line.split("=", 1) for line in pc.function_env(m))
     assert lines["WORKORDERS_URL"] == "https://h/app2EditService/FeatureServer/7"
     assert lines["DEMO_INSPECTIONS_URL"] == "https://h/workTablesDemo/FeatureServer/1"
+
+
+def test_purge_where_clause():
+    import purge_sandbox as ps
+
+    assert ps.where_for(None) == "1=1"
+    assert ps.where_for(1, now_ms=86_400_000 * 2) == "CreationDate < TIMESTAMP '1970-01-02 00:00:00'"
+    assert all(key in ("inspectionsDemo", "workTablesDemo") for key, _ in ps.SANDBOX)
+
+
+def test_webhook_names_and_masking():
+    import register_webhooks as rw
+
+    assert rw.hook_name("inspections") == "field-inspection-crew"
+    assert rw.hook_name("inspectionsDemo") == "field-inspection-demo"
+    assert rw.mask("https://fn.example/api/webhook/SECRET") == "https://fn.example/api/webhook/***"

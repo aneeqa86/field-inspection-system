@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/**/*.ts": {
+      "maxDuration": 60,
+      "includeFiles": "src/scoring/**"
+    }
+  },
+  "headers": [
+    { "source": "/api/(.*)", "headers": [{ "key": "x-content-type-options", "value": "nosniff" }, { "key": "cache-control", "value": "no-store" }] }
+  ]
+}

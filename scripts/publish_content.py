@@ -236,8 +236,8 @@ def share(item, everyone: bool, groups: list) -> None:
 # ---------------------------------------------------------------- env output
 
 FUNCTION_ENV = [
-    ("SUBMISSIONS_URL", "inspections", 0), ("DEFECTS_URL", "inspections", 1),
-    ("DEMO_SUBMISSIONS_URL", "inspectionsDemo", 0), ("DEMO_DEFECTS_URL", "inspectionsDemo", 1),
+    ("SUBMISSIONS_URL", "inspections", 0),
+    ("DEMO_SUBMISSIONS_URL", "inspectionsDemo", 0),
     ("DEMO_WORKORDERS_URL", "workTablesDemo", 0), ("DEMO_INSPECTIONS_URL", "workTablesDemo", 1),
     ("WORKORDERS_URL", "app2EditService", c.APP2_LAYERS["WorkOrders"]),
     ("INSPECTIONS_URL", "app2EditService", c.APP2_LAYERS["Inspections"]),
