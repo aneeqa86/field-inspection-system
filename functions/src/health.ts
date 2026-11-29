@@ -9,7 +9,7 @@ import { configStatus, validateConfig, type Env } from './config.js'
 import { createLogger } from './log.js'
 import { checkUrlToken } from './security.js'
 
-export const VERSION = '1.0.1'
+export const VERSION = '1.1.0'
 
 export async function handleHealth (request: Request, env: Env, fetchFn: FetchLike): Promise<Response> {
   const headers = { 'cache-control': 'no-store' }

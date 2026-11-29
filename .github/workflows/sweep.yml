@@ -1,0 +1,42 @@
+name: Sweep submissions
+
+# Every 5 minutes, ask the function to process any unprocessed inspection submissions (crew and demo).
+# Why: ArcGIS Online recorded edits but never attempted feature-layer webhook deliveries in this org (2026-11-29),
+# so this schedule guarantees failed inspections become work orders. If webhooks fire, the sweep finds nothing to do.
+# GitHub runs schedules best effort (often a few minutes late) and pauses them after 60 days without repository activity.
+#
+# Settings > Secrets and variables > Actions:
+#   secret   SWEEP_TOKEN        = the function's WEBHOOK_URL_TOKEN
+#   variable FUNCTION_BASE_URL  = https://<your-project>.vercel.app
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Call /api/sweep
+        env:
+          SWEEP_TOKEN: ${{ secrets.SWEEP_TOKEN }}
+          BASE: ${{ vars.FUNCTION_BASE_URL }}
+        run: |
+          if [ -z "$SWEEP_TOKEN" ] || [ -z "$BASE" ]; then
+            echo "SWEEP_TOKEN secret or FUNCTION_BASE_URL variable not set; skipping."
+            exit 0
+          fi
+          code=$(curl -sS -o body.json -w '%{http_code}' -X POST -H "Authorization: Bearer $SWEEP_TOKEN" "$BASE/api/sweep")
+          echo "HTTP $code"
+          # Print only the outcome summary (object IDs and statuses), never the token.
+          cat body.json | head -c 2000; echo
+          test "$code" = "200"

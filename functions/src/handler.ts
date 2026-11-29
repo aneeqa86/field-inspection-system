@@ -225,3 +225,45 @@ export async function processSubmission (client: ArcGISClient, cfg: Config, t: T
   log.info('work order', { objectId, path: t.path, workOrderId: woId, created, priority: a.priority })
   return { objectId, status: created === 'created' ? 'WO_CREATED' : 'WO_EXISTED', workOrderId: woId }
 }
+
+/**
+ * Scheduled sweep (POST /api/sweep, header Authorization: Bearer <WEBHOOK_URL_TOKEN>), called every 5 minutes by
+ * .github/workflows/sweep.yml. Processes unprocessed submissions on both services with exactly the same logic as the
+ * webhook. Why it exists: on 2026-11-29 ArcGIS Online recorded the edits (extractChanges listed them) but never attempted
+ * a webhook delivery (0 attempts), so the sweep guarantees the loop closes; if webhooks start firing it finds nothing.
+ */
+export async function handleSweep (request: Request, env: Env, deps: Deps): Promise<Response> {
+  const requestId = request.headers.get('x-vercel-id') ?? crypto.randomUUID()
+  let cfg: Config
+  try {
+    cfg = validateConfig(env)
+  } catch (e) {
+    const log = deps.logger ?? createLogger('info', requestId)
+    log.error('configuration invalid', { problems: e instanceof ConfigError ? e.problems : [String(e)] })
+    return json({ ok: false, error: 'server not configured' }, 500)
+  }
+  const log = deps.logger ?? createLogger(cfg.logLevel, requestId)
+  if (request.method !== 'POST') return json({ ok: false, error: 'method not allowed' }, 405)
+  const bearer = (request.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
+  if (!checkUrlToken(`/api/webhook/${bearer}`, cfg.webhookUrlToken)) {
+    log.warn('sweep rejected: bad token')
+    return json({ ok: false, error: 'not found' }, 404)
+  }
+  const client = new ArcGISClient(cfg.credentials, deps.fetch, log, { ...(deps.retry ?? { retries: 3, baseDelayMs: 300 }), now: deps.now })
+  const notifier = selectNotifier(cfg, deps.fetch, log)
+  const outcomes: Array<Outcome & { path: Path }> = []
+  try {
+    for (const path of ['production', 'demo'] as const) {
+      const target = targetFor(cfg, { serviceName: serviceNameOf(cfg[path].submissionsUrl), layerId: -1, serverGens: null, changeTypes: [] })!
+      const ids = await changedIds(client, target, { serviceName: '', layerId: -1, serverGens: null, changeTypes: [] }, log)
+      for (const oid of ids.slice(0, MAX_RECORDS_PER_CALL)) {
+        outcomes.push({ path, ...await processSubmission(client, cfg, target, oid, deps.now(), notifier, log) })
+      }
+    }
+  } catch (e) {
+    log.error('sweep failed', { error: String(e) })
+    return json({ ok: false, error: 'sweep failed', outcomes }, 503)
+  }
+  log.info('sweep processed', { outcomes })
+  return json({ ok: true, outcomes })
+}

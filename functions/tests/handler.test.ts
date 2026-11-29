@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { resetTokenCache } from '../src/arcgis.js'
-import { handleWebhook } from '../src/handler.js'
+import { handleSweep, handleWebhook } from '../src/handler.js'
 import { memoryLogger } from '../src/log.js'
 import { signBody } from '../src/security.js'
 import { env, FakeArcGIS, HOST, SECRET_TOKEN, SIGNING_KEY, URLS } from './fake-arcgis.js'
@@ -233,5 +233,32 @@ describe('logging', () => {
     expect(all).not.toContain(SECRET_TOKEN)
     expect(all).not.toContain(SIGNING_KEY)
     expect(all).not.toContain('app-token')
+  })
+})
+
+describe('scheduled sweep', () => {
+  const sweep = async (token: string | null, method = 'POST') => {
+    const headers: Record<string, string> = token ? { authorization: `Bearer ${token}` } : {}
+    const res = await handleSweep(new Request('https://fn.example.test/api/sweep', { method, headers }), env(),
+      { fetch: fake.fetch, now: () => fake.now, logger: memoryLogger(), retry: { retries: 1, baseDelayMs: 1 } })
+    return { res, json: await res.json() as { ok: boolean, outcomes: Array<{ path: string, status: string }> } }
+  }
+
+  it('rejects a missing or wrong token without touching ArcGIS', async () => {
+    expect((await sweep(null)).res.status).toBe(404)
+    expect((await sweep('x'.repeat(40))).res.status).toBe(404)
+    expect((await sweep(SECRET_TOKEN, 'GET')).res.status).toBe(405)
+    expect(fake.calls).toHaveLength(0)
+  })
+
+  it('processes unprocessed submissions on both services, then finds nothing on the next run', async () => {
+    fake.add(URLS.submissions, submission({ observed_condition: 5 }))
+    fake.add(URLS.demoSubmissions, submission({ observed_condition: 1, inspection_id: 'INS-202611291130-cd34' }))
+    const first = await sweep(SECRET_TOKEN)
+    expect(first.res.status).toBe(200)
+    expect(first.json.outcomes.map(o => `${o.path}:${o.status}`)).toEqual(['production:WO_CREATED', 'demo:NO_ACTION'])
+    expect(fake.table(URLS.workOrders).rows).toHaveLength(1)
+    const second = await sweep(SECRET_TOKEN)
+    expect(second.json.outcomes).toEqual([])
   })
 })
