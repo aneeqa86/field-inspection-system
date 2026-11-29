@@ -1,0 +1,17 @@
+{
+  "$comment": "Vercel compiles api/*.ts itself; `pnpm build` emits to dist/ only to prove the project compiles. No runtime dependencies: everything uses Node's fetch and crypto.",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2022", "DOM"],
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "exactOptionalPropertyTypes": false,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["api/**/*.ts", "src/**/*.ts"]
+}

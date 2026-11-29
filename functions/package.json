@@ -1,0 +1,19 @@
+{
+  "name": "field-inspection-system-functions",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Vercel functions for the Field Inspection System: feature-layer webhook that raises work orders in App 2, plus a health endpoint. Demo data only.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc -p tsconfig.json --outDir dist"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "typescript": "~5.9.3"
+  }
+}

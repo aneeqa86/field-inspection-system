@@ -1,0 +1,5 @@
+packages:
+  - "."
+  - "functions"
+# Keep pnpm's package store inside this project folder, never at the drive root.
+storeDir: .pnpm-store

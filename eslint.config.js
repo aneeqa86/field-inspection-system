@@ -1,0 +1,30 @@
+import js from '@eslint/js'
+import tseslint from 'typescript-eslint'
+import globals from 'globals'
+
+export default tseslint.config(
+  {
+    ignores: ['node_modules/**', '**/node_modules/**', 'dist/**', '**/dist/**', 'coverage/**', '.pnpm-store/**', '.venv/**', '**/build/**', '.vercel/**']
+  },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  {
+    files: ['**/*.{js,mjs,ts}'],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: 'module',
+      globals: { ...globals.node }
+    },
+    rules: {
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      'no-console': 'off'
+    }
+  },
+  {
+    // Survey123 custom JavaScript: plain functions in a script file, no modules, no DOM, no network.
+    // The same file is loaded by the form (pulldata("@javascript", ...)) and by the unit tests.
+    files: ['surveys/*/scripts/*.js'],
+    languageOptions: { ecmaVersion: 2015, sourceType: 'script', globals: {} },
+    rules: { 'no-unused-vars': 'off', '@typescript-eslint/no-unused-vars': 'off', 'no-var': 'off' }
+  }
+)

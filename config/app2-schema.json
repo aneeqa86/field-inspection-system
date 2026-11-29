@@ -1,0 +1,172 @@
+{
+  "$comment": "Machine-readable version of docs/DATA-MODEL.md. publish_content.py builds the hosted service from this file. Field tuple: [name, esri type, length (0 if n/a), public (true/false), domain (or null), alias].",
+  "schemaVersion": "1.1.0",
+  "serviceName": "WaterNetworkAssets",
+  "publicViewName": "WaterNetworkAssets_Public",
+  "spatialReference": { "wkid": 102100, "latestWkid": 3857 },
+  "domains": {
+    "Material": [["CI", "Cast iron"], ["DI", "Ductile iron"], ["AC", "Asbestos cement"], ["STL", "Steel"], ["PVC", "PVC"], ["HDPE", "HDPE"]],
+    "AssetStatus": [["IN_SERVICE", "In service"], ["OUT_OF_SERVICE", "Out of service"], ["ABANDONED", "Abandoned"]],
+    "PressureZone": [["PZ-NW", "Malqa North-West"], ["PZ-NE", "Malqa North-East"], ["PZ-SW", "Malqa South-West"], ["PZ-SE", "Malqa South-East"]],
+    "RoadClass": [["motorway", "Motorway"], ["trunk", "Trunk"], ["primary", "Primary"], ["secondary", "Secondary"], ["tertiary", "Tertiary"], ["residential", "Residential"], ["service", "Service"], ["other", "Other"]],
+    "RiskBand": [["Low", "Low"], ["Moderate", "Moderate"], ["High", "High"], ["Critical", "Critical"]],
+    "ValveType": [["GATE", "Gate"], ["BUTTERFLY", "Butterfly"], ["PRV", "Pressure reducing"], ["AIR", "Air release"]],
+    "HydrantType": [["PILLAR", "Pillar"], ["UNDERGROUND", "Underground"]],
+    "Position": [["OPEN", "Open"], ["CLOSED", "Closed"]],
+    "AssetType": [["PIPE", "Pipe"], ["VALVE", "Valve"], ["HYDRANT", "Hydrant"]],
+    "FacilityType": [["HOSPITAL", "Hospital"], ["SCHOOL", "School"]],
+    "BreakCause": [["CORROSION", "Corrosion"], ["JOINT", "Joint failure"], ["THIRD_PARTY", "Third-party damage"], ["PRESSURE", "Pressure surge"], ["GROUND_MOVE", "Ground movement"], ["UNKNOWN", "Unknown"]],
+    "WorkOrderType": [["INSPECT", "Inspect"], ["REPAIR", "Repair"], ["REPLACE", "Replace"], ["FLUSH", "Flush"], ["EXERCISE", "Exercise"]],
+    "Priority": [["P1", "P1 Urgent"], ["P2", "P2 High"], ["P3", "P3 Normal"], ["P4", "P4 Low"]],
+    "WorkOrderStatus": [["OPEN", "Open"], ["ASSIGNED", "Assigned"], ["IN_PROGRESS", "In progress"], ["ON_HOLD", "On hold"], ["DONE", "Done"], ["CANCELLED", "Cancelled"]],
+    "Source": [["APP", "Web app"], ["SURVEY", "Survey123"]]
+  },
+  "layers": [
+    {
+      "id": 0, "name": "Pipes", "geometryType": "esriGeometryPolyline", "editable": true, "file": "Pipes.geojson",
+      "fields": [
+        ["asset_id", "esriFieldTypeString", 20, true, null, "Asset ID"],
+        ["material", "esriFieldTypeString", 8, true, "Material", "Material"],
+        ["diameter_mm", "esriFieldTypeSmallInteger", 0, true, null, "Diameter (mm)"],
+        ["install_year", "esriFieldTypeSmallInteger", 0, true, null, "Install year"],
+        ["length_m", "esriFieldTypeDouble", 0, true, null, "Length (m)"],
+        ["pressure_zone", "esriFieldTypeString", 8, true, "PressureZone", "Pressure zone"],
+        ["status", "esriFieldTypeString", 16, true, "AssetStatus", "Status"],
+        ["road_class", "esriFieldTypeString", 16, true, "RoadClass", "Road class"],
+        ["street_name", "esriFieldTypeString", 120, true, null, "Street"],
+        ["nearest_hospital_m", "esriFieldTypeDouble", 0, true, null, "Nearest hospital (m)"],
+        ["nearest_school_m", "esriFieldTypeDouble", 0, true, null, "Nearest school (m)"],
+        ["breaks_5y", "esriFieldTypeSmallInteger", 0, true, null, "Breaks (5 years)"],
+        ["pressure_index", "esriFieldTypeDouble", 0, true, null, "Simulated pressure index"],
+        ["likelihood_score", "esriFieldTypeSmallInteger", 0, true, null, "Likelihood"],
+        ["consequence_score", "esriFieldTypeSmallInteger", 0, true, null, "Consequence"],
+        ["risk_score", "esriFieldTypeSmallInteger", 0, true, null, "Risk"],
+        ["risk_band", "esriFieldTypeString", 12, true, "RiskBand", "Risk band"],
+        ["risk_model_version", "esriFieldTypeString", 12, true, null, "Risk model version"],
+        ["last_inspected_on", "esriFieldTypeDate", 0, true, null, "Last inspected"]
+      ]
+    },
+    {
+      "id": 1, "name": "Valves", "geometryType": "esriGeometryPoint", "editable": true, "file": "Valves.geojson",
+      "fields": [
+        ["asset_id", "esriFieldTypeString", 20, true, null, "Asset ID"],
+        ["valve_type", "esriFieldTypeString", 12, true, "ValveType", "Valve type"],
+        ["diameter_mm", "esriFieldTypeSmallInteger", 0, true, null, "Diameter (mm)"],
+        ["install_year", "esriFieldTypeSmallInteger", 0, true, null, "Install year"],
+        ["pressure_zone", "esriFieldTypeString", 8, true, "PressureZone", "Pressure zone"],
+        ["status", "esriFieldTypeString", 16, true, "AssetStatus", "Status"],
+        ["normal_position", "esriFieldTypeString", 8, true, "Position", "Normal position"],
+        ["condition_score", "esriFieldTypeSmallInteger", 0, true, null, "Condition"],
+        ["last_inspected_on", "esriFieldTypeDate", 0, true, null, "Last inspected"],
+        ["pipe_asset_id", "esriFieldTypeString", 20, true, null, "Host pipe"],
+        ["nearest_hospital_m", "esriFieldTypeDouble", 0, true, null, "Nearest hospital (m)"],
+        ["nearest_school_m", "esriFieldTypeDouble", 0, true, null, "Nearest school (m)"],
+        ["likelihood_score", "esriFieldTypeSmallInteger", 0, true, null, "Likelihood"],
+        ["consequence_score", "esriFieldTypeSmallInteger", 0, true, null, "Consequence"],
+        ["risk_score", "esriFieldTypeSmallInteger", 0, true, null, "Risk"],
+        ["risk_band", "esriFieldTypeString", 12, true, "RiskBand", "Risk band"],
+        ["risk_model_version", "esriFieldTypeString", 12, true, null, "Risk model version"]
+      ]
+    },
+    {
+      "id": 2, "name": "Hydrants", "geometryType": "esriGeometryPoint", "editable": true, "file": "Hydrants.geojson",
+      "fields": [
+        ["asset_id", "esriFieldTypeString", 20, true, null, "Asset ID"],
+        ["hydrant_type", "esriFieldTypeString", 12, true, "HydrantType", "Hydrant type"],
+        ["diameter_mm", "esriFieldTypeSmallInteger", 0, true, null, "Diameter (mm)"],
+        ["install_year", "esriFieldTypeSmallInteger", 0, true, null, "Install year"],
+        ["pressure_zone", "esriFieldTypeString", 8, true, "PressureZone", "Pressure zone"],
+        ["status", "esriFieldTypeString", 16, true, "AssetStatus", "Status"],
+        ["flow_lps", "esriFieldTypeDouble", 0, true, null, "Flow (l/s)"],
+        ["condition_score", "esriFieldTypeSmallInteger", 0, true, null, "Condition"],
+        ["last_inspected_on", "esriFieldTypeDate", 0, true, null, "Last inspected"],
+        ["pipe_asset_id", "esriFieldTypeString", 20, true, null, "Host pipe"],
+        ["nearest_hospital_m", "esriFieldTypeDouble", 0, true, null, "Nearest hospital (m)"],
+        ["nearest_school_m", "esriFieldTypeDouble", 0, true, null, "Nearest school (m)"],
+        ["likelihood_score", "esriFieldTypeSmallInteger", 0, true, null, "Likelihood"],
+        ["consequence_score", "esriFieldTypeSmallInteger", 0, true, null, "Consequence"],
+        ["risk_score", "esriFieldTypeSmallInteger", 0, true, null, "Risk"],
+        ["risk_band", "esriFieldTypeString", 12, true, "RiskBand", "Risk band"],
+        ["risk_model_version", "esriFieldTypeString", 12, true, null, "Risk model version"]
+      ]
+    },
+    {
+      "id": 3, "name": "CriticalFacilities", "geometryType": "esriGeometryPoint", "editable": false, "file": "CriticalFacilities.geojson",
+      "fields": [
+        ["facility_id", "esriFieldTypeString", 20, true, null, "Facility ID"],
+        ["name", "esriFieldTypeString", 160, true, null, "Name"],
+        ["facility_type", "esriFieldTypeString", 12, true, "FacilityType", "Type"],
+        ["criticality_weight", "esriFieldTypeDouble", 0, true, null, "Criticality weight"],
+        ["osm_ref", "esriFieldTypeString", 32, true, null, "OSM reference"]
+      ]
+    },
+    {
+      "id": 4, "name": "PressureZones", "geometryType": "esriGeometryPolygon", "editable": false, "file": "PressureZones.geojson",
+      "fields": [
+        ["zone_code", "esriFieldTypeString", 8, true, "PressureZone", "Zone"],
+        ["zone_name", "esriFieldTypeString", 60, true, null, "Zone name"],
+        ["nominal_bar", "esriFieldTypeDouble", 0, true, null, "Nominal pressure (bar)"]
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "id": 5, "name": "BreakHistory", "editable": true, "file": "BreakHistory.geojson",
+      "fields": [
+        ["break_id", "esriFieldTypeString", 20, true, null, "Break ID"],
+        ["asset_guid", "esriFieldTypeGUID", 38, true, null, "Asset GlobalID (any type)"],
+        ["asset_id", "esriFieldTypeString", 20, true, null, "Pipe"],
+        ["break_date", "esriFieldTypeDate", 0, true, null, "Date"],
+        ["cause", "esriFieldTypeString", 16, true, "BreakCause", "Cause"],
+        ["repair_hours", "esriFieldTypeDouble", 0, true, null, "Repair hours"]
+      ]
+    },
+    {
+      "id": 6, "name": "Inspections", "editable": true, "file": "Inspections.geojson",
+      "fields": [
+        ["inspection_id", "esriFieldTypeString", 24, true, null, "Inspection ID"],
+        ["pipe_guid", "esriFieldTypeGUID", 38, true, null, "Pipe GlobalID"],
+        ["valve_guid", "esriFieldTypeGUID", 38, true, null, "Valve GlobalID"],
+        ["hydrant_guid", "esriFieldTypeGUID", 38, true, null, "Hydrant GlobalID"],
+        ["asset_guid", "esriFieldTypeGUID", 38, true, null, "Asset GlobalID (any type)"],
+        ["asset_id", "esriFieldTypeString", 20, true, null, "Asset ID"],
+        ["asset_type", "esriFieldTypeString", 8, true, "AssetType", "Asset type"],
+        ["inspector", "esriFieldTypeString", 60, false, null, "Inspector"],
+        ["inspected_on", "esriFieldTypeDate", 0, true, null, "Inspected on"],
+        ["condition_score", "esriFieldTypeSmallInteger", 0, true, null, "Condition"],
+        ["defects", "esriFieldTypeString", 255, true, null, "Defects"],
+        ["notes", "esriFieldTypeString", 1000, false, null, "Notes"],
+        ["source", "esriFieldTypeString", 8, true, "Source", "Source"]
+      ]
+    },
+    {
+      "id": 7, "name": "WorkOrders", "editable": true, "file": "WorkOrders.geojson",
+      "fields": [
+        ["workorder_id", "esriFieldTypeString", 24, true, null, "Work order ID"],
+        ["pipe_guid", "esriFieldTypeGUID", 38, true, null, "Pipe GlobalID"],
+        ["valve_guid", "esriFieldTypeGUID", 38, true, null, "Valve GlobalID"],
+        ["hydrant_guid", "esriFieldTypeGUID", 38, true, null, "Hydrant GlobalID"],
+        ["asset_guid", "esriFieldTypeGUID", 38, true, null, "Asset GlobalID (any type)"],
+        ["asset_id", "esriFieldTypeString", 20, true, null, "Asset ID"],
+        ["asset_type", "esriFieldTypeString", 8, true, "AssetType", "Asset type"],
+        ["type", "esriFieldTypeString", 16, true, "WorkOrderType", "Type"],
+        ["priority", "esriFieldTypeString", 8, true, "Priority", "Priority"],
+        ["status", "esriFieldTypeString", 12, true, "WorkOrderStatus", "Status"],
+        ["created_on", "esriFieldTypeDate", 0, true, null, "Created"],
+        ["due_on", "esriFieldTypeDate", 0, true, null, "Due"],
+        ["assigned_to", "esriFieldTypeString", 60, false, null, "Assigned to"],
+        ["inspection_id", "esriFieldTypeString", 24, true, null, "Inspection"],
+        ["description", "esriFieldTypeString", 1000, true, null, "Description"]
+      ]
+    }
+  ],
+  "relationships": [
+    { "name": "Pipes_Inspections", "origin": "Pipes", "destination": "Inspections", "destinationKey": "pipe_guid" },
+    { "name": "Valves_Inspections", "origin": "Valves", "destination": "Inspections", "destinationKey": "valve_guid" },
+    { "name": "Hydrants_Inspections", "origin": "Hydrants", "destination": "Inspections", "destinationKey": "hydrant_guid" },
+    { "name": "Pipes_WorkOrders", "origin": "Pipes", "destination": "WorkOrders", "destinationKey": "pipe_guid" },
+    { "name": "Valves_WorkOrders", "origin": "Valves", "destination": "WorkOrders", "destinationKey": "valve_guid" },
+    { "name": "Hydrants_WorkOrders", "origin": "Hydrants", "destination": "WorkOrders", "destinationKey": "hydrant_guid" },
+    { "name": "Pipes_Breaks", "origin": "Pipes", "destination": "BreakHistory", "destinationKey": "asset_guid" }
+  ]
+}

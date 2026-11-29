@@ -1,0 +1,7 @@
+# Offline checks only (CI and local). The org scripts also need `arcgis` (ArcGIS API for Python 2.4.x),
+# which ships with ArcGIS Pro; it is not needed for the tests.
+pytest>=8.3
+ruff>=0.8
+openpyxl>=3.1
+pyxform>=3.0
+python-docx>=1.1

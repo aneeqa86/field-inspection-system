@@ -1,0 +1,30 @@
+{
+  "name": "field-inspection-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Field inspection system for a water network: Survey123 (XLSForm), Field Maps, QuickCapture, feature reports and a serverless webhook that raises work orders. Demo data only.",
+  "license": "MIT",
+  "author": "Aneeqa Abrar",
+  "type": "module",
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check:ids": "node scripts/check-hardcoded-ids.mjs",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit && pnpm --filter field-inspection-system-functions typecheck",
+    "test": "vitest run",
+    "build": "pnpm --filter field-inspection-system-functions build",
+    "verify": "pnpm check:ids && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "@types/node": "^24.10.0",
+    "eslint": "^9.39.0",
+    "globals": "^16.5.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.48.0",
+    "vitest": "^4.0.0"
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "$comment": "App 3 owns these services. Field tuple: [name, esri type, length (0 if n/a), domain (or null), alias]. publish_content.py builds the hosted services from this file; the XLSForm tests check every form question maps to a field here. Demo data only.",
+  "schemaVersion": "1.0.0",
+  "app2SchemaVersion": "1.1.0",
+  "spatialReference": { "wkid": 102100, "latestWkid": 3857 },
+  "domains": {
+    "AssetType": [["PIPE", "Pipe"], ["VALVE", "Valve"], ["HYDRANT", "Hydrant"]],
+    "Severity": [["LOW", "Low"], ["MEDIUM", "Medium"], ["HIGH", "High"], ["CRITICAL", "Critical"]],
+    "Result": [["PASS", "Pass"], ["FAIL", "Fail"]],
+    "VisitType": [["ROUTINE", "Routine"], ["FOLLOW_UP", "Follow-up"], ["REACTIVE", "Reactive"]],
+    "YesNo": [["yes", "Yes"], ["no", "No"]],
+    "FollowUpStatus": [["OPEN", "Open"], ["DONE", "Done"]],
+    "Priority": [["P1", "P1 Urgent"], ["P2", "P2 High"], ["P3", "P3 Normal"], ["P4", "P4 Low"]],
+    "ProcessingStatus": [["PENDING", "Pending"], ["WO_CREATED", "Work order created"], ["NO_ACTION", "No action needed"], ["CAPPED", "Daily demo cap reached"], ["ERROR", "Error"]],
+    "QuickReportType": [["LEAK", "Leak"], ["DAMAGED_HYDRANT", "Damaged hydrant"], ["STUCK_VALVE", "Stuck valve"], ["ILLEGAL_CONNECTION", "Illegal connection"], ["OTHER", "Other"]]
+  },
+  "fieldSets": {
+    "submission": [
+      ["inspection_id", "esriFieldTypeString", 24, null, "Inspection ID"],
+      ["asset_id", "esriFieldTypeString", 20, null, "Asset ID"],
+      ["asset_type", "esriFieldTypeString", 8, "AssetType", "Asset type"],
+      ["asset_guid", "esriFieldTypeGUID", 38, null, "Asset GlobalID (App 2)"],
+      ["material", "esriFieldTypeString", 8, null, "Material"],
+      ["diameter_mm", "esriFieldTypeSmallInteger", 0, null, "Diameter (mm)"],
+      ["install_year", "esriFieldTypeSmallInteger", 0, null, "Install year"],
+      ["pressure_zone", "esriFieldTypeString", 8, null, "Pressure zone"],
+      ["last_inspected_on", "esriFieldTypeDate", 0, null, "Previous inspection"],
+      ["asset_age_years", "esriFieldTypeSmallInteger", 0, null, "Asset age (years)"],
+      ["days_since_last", "esriFieldTypeInteger", 0, null, "Days since previous inspection"],
+      ["overdue", "esriFieldTypeString", 3, "YesNo", "Inspection overdue"],
+      ["visit_type", "esriFieldTypeString", 12, "VisitType", "Visit type"],
+      ["inspected_on", "esriFieldTypeDate", 0, null, "Inspected on"],
+      ["inspector", "esriFieldTypeString", 60, null, "Inspector"],
+      ["observed_condition", "esriFieldTypeSmallInteger", 0, null, "Observed condition (1-5)"],
+      ["defect_count", "esriFieldTypeSmallInteger", 0, null, "Defects recorded"],
+      ["max_severity", "esriFieldTypeSmallInteger", 0, null, "Worst defect severity (0-4)"],
+      ["high_defect_count", "esriFieldTypeSmallInteger", 0, null, "High or critical defects"],
+      ["condition_score", "esriFieldTypeSmallInteger", 0, null, "Condition score (1-5)"],
+      ["result", "esriFieldTypeString", 4, "Result", "Result"],
+      ["priority", "esriFieldTypeString", 8, "Priority", "Suggested priority"],
+      ["defect_codes", "esriFieldTypeString", 255, null, "Defect codes (App 2 domain)"],
+      ["notes", "esriFieldTypeString", 1000, null, "Notes"],
+      ["follow_up_required", "esriFieldTypeString", 3, "YesNo", "Follow-up required"],
+      ["follow_up_due", "esriFieldTypeDate", 0, null, "Follow-up due"],
+      ["follow_up_status", "esriFieldTypeString", 8, "FollowUpStatus", "Follow-up status"],
+      ["location_accuracy_m", "esriFieldTypeDouble", 0, null, "Location accuracy (m)"],
+      ["sign_off_name", "esriFieldTypeString", 60, null, "Signed off by"],
+      ["report_requested", "esriFieldTypeString", 3, "YesNo", "Certificate requested"],
+      ["is_demo", "esriFieldTypeString", 3, "YesNo", "Demo submission"],
+      ["processing_status", "esriFieldTypeString", 12, "ProcessingStatus", "Processing status"],
+      ["app2_workorder_id", "esriFieldTypeString", 24, null, "Work order (App 2)"],
+      ["processed_on", "esriFieldTypeDate", 0, null, "Processed on"]
+    ],
+    "defect": [
+      ["defect_component", "esriFieldTypeString", 16, null, "Component"],
+      ["defect_type", "esriFieldTypeString", 16, null, "Defect type (App 2 domain)"],
+      ["severity", "esriFieldTypeString", 8, "Severity", "Severity"],
+      ["severity_rank", "esriFieldTypeSmallInteger", 0, null, "Severity rank (1-4)"],
+      ["defect_note", "esriFieldTypeString", 255, null, "Defect note"],
+      ["parentglobalid", "esriFieldTypeGUID", 38, null, "Parent inspection"]
+    ],
+    "quickReport": [
+      ["report_type", "esriFieldTypeString", 20, "QuickReportType", "Report type"],
+      ["severity", "esriFieldTypeString", 8, "Severity", "Severity"],
+      ["reported_by", "esriFieldTypeString", 60, null, "Reported by"],
+      ["reported_on", "esriFieldTypeDate", 0, null, "Reported on"],
+      ["asset_id", "esriFieldTypeString", 20, null, "Nearest asset ID"],
+      ["note", "esriFieldTypeString", 255, null, "Note"]
+    ]
+  },
+  "services": {
+    "inspections": {
+      "serviceName": "FieldInspections",
+      "title": "Field Inspections (crew)",
+      "sharing": "groups",
+      "capabilities": "Create,Delete,Query,Update,Editing,ChangeTracking,Sync",
+      "layers": [
+        { "id": 0, "name": "inspection_submissions", "geometryType": "esriGeometryPoint", "fieldSet": "submission", "attachments": true },
+        { "id": 1, "name": "defects", "geometryType": "esriGeometryPoint", "fieldSet": "defect", "attachments": true }
+      ],
+      "relationships": [{ "name": "inspection_submissions_defects", "origin": 0, "destination": 1, "destinationKey": "parentglobalid" }]
+    },
+    "inspectionsDemo": {
+      "serviceName": "FieldInspections_Demo",
+      "title": "Inspection Submissions (Demo)",
+      "sharing": "private",
+      "capabilities": "Create,Delete,Query,Update,Editing,ChangeTracking",
+      "layers": [
+        { "id": 0, "name": "inspection_submissions", "geometryType": "esriGeometryPoint", "fieldSet": "submission", "attachments": true },
+        { "id": 1, "name": "defects", "geometryType": "esriGeometryPoint", "fieldSet": "defect", "attachments": true }
+      ],
+      "relationships": [{ "name": "inspection_submissions_defects", "origin": 0, "destination": 1, "destinationKey": "parentglobalid" }],
+      "publicView": {
+        "serviceName": "FieldInspections_Demo_Submit",
+        "title": "Inspection Submissions (Demo) - public add-only view",
+        "capabilities": "Create",
+        "sharing": "everyone"
+      }
+    },
+    "workTablesDemo": {
+      "serviceName": "FieldWorkTables_Demo",
+      "title": "Work Orders and Inspections (Demo sandbox)",
+      "sharing": "private",
+      "capabilities": "Create,Delete,Query,Update,Editing",
+      "tables": [
+        { "id": 0, "name": "WorkOrders", "app2Table": "WorkOrders" },
+        { "id": 1, "name": "Inspections", "app2Table": "Inspections" }
+      ]
+    },
+    "quickReports": {
+      "serviceName": "FieldQuickReports",
+      "title": "Quick Reports (crew)",
+      "sharing": "groups",
+      "capabilities": "Create,Delete,Query,Update,Editing,Sync",
+      "layers": [
+        { "id": 0, "name": "quick_reports", "geometryType": "esriGeometryPoint", "fieldSet": "quickReport", "attachments": true }
+      ]
+    }
+  }
+}
