@@ -1,0 +1,54 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Builds
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.vercel/
+
+# Rendered forms and packages (built from templates by scripts/build_forms.py; contain org URLs)
+surveys/*/build/
+quickcapture/build/
+fieldmaps/build/
+reports/build/
+*.zip
+
+# Secrets and environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+secrets*.json
+.arcgis/
+
+# Generated per-org content IDs (written by scripts/publish_content.py)
+content-manifest.json
+content-manifest.*.json
+clone-report.*.json
+
+# Raw data
+data/raw/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Office lock files
+~$*
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
