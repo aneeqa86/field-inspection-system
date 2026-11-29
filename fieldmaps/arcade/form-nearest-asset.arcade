@@ -1,0 +1,16 @@
+// Field Maps form, calculated value for quick_reports.asset_id: the nearest App 2 valve or hydrant within 30 m.
+// Uses the layers in the map ($map), so it also works offline when they are in the downloaded map area.
+// Keeps a value the user typed. Demo data.
+if (!IsEmpty($feature.asset_id)) { return $feature.asset_id; }
+var area = Buffer($feature, 30, 'meters');
+var layerNames = ['Valves', 'Hydrants'];
+var best = null;
+var bestDist = Infinity;
+for (var i in layerNames) {
+  var near = Intersects(FeatureSetByName($map, layerNames[i], ['asset_id'], true), area);
+  for (var f in near) {
+    var d = Distance($feature, f, 'meters');
+    if (d < bestDist) { bestDist = d; best = f.asset_id; }
+  }
+}
+return best;

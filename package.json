@@ -19,6 +19,7 @@
     "verify": "pnpm check:ids && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {
+    "@arcgis/core": "5.1.1",
     "@eslint/js": "^9.39.0",
     "@types/node": "^24.10.0",
     "eslint": "^9.39.0",

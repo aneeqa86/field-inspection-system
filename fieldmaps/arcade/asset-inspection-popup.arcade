@@ -1,0 +1,8 @@
+// Pop-up text element for App 2 assets: inspection status in one line. Demo data.
+var interval = __INTERVAL_DAYS__;
+var last = $feature.last_inspected_on;
+if (IsEmpty(last)) { return { type: 'text', text: '<b>Never inspected.</b> Inspection is overdue.' }; }
+var days = Round(DateDiff(Now(), last, 'days'), 0);
+var due = interval - days;
+var line = IIf(due < 0, '<b>Overdue by ' + Abs(due) + ' days</b>', 'Next inspection due in ' + due + ' days');
+return { type: 'text', text: 'Last inspected ' + Text(last, 'D MMM Y') + ' (' + days + ' days ago). ' + line + '.' };

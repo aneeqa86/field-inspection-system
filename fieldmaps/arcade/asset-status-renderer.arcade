@@ -1,0 +1,11 @@
+// Renderer class for App 2 assets in the field map: overdue and high-risk stand out. Demo data.
+// __INTERVAL_DAYS__ is replaced per layer by build_fieldmaps.py (pipes 1826, valves 730, hydrants 365: App 2's
+// illustrative inspection intervals). Classes: "Overdue, high risk", "High risk", "Overdue", "Up to date".
+var interval = __INTERVAL_DAYS__;
+var last = $feature.last_inspected_on;
+var overdue = IsEmpty(last) || DateDiff(Now(), last, 'days') > interval;
+var high = Includes(['High', 'Critical'], $feature.risk_band);
+if (overdue && high) { return 'Overdue, high risk'; }
+if (high) { return 'High risk'; }
+if (overdue) { return 'Overdue'; }
+return 'Up to date';

@@ -1,0 +1,6 @@
+// Renderer class for inspection submissions: failed, open follow-up past due, open follow-up, passed. Demo data.
+var open = $feature.follow_up_status == 'OPEN';
+if (open && !IsEmpty($feature.follow_up_due) && DateDiff(Now(), $feature.follow_up_due, 'days') > 0) { return 'Follow-up overdue'; }
+if ($feature.result == 'FAIL') { return 'Failed'; }
+if (open) { return 'Follow-up open'; }
+return 'Passed';
