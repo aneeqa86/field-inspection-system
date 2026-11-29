@@ -106,3 +106,22 @@ def test_webhook_names_and_masking():
     assert rw.hook_name("inspections") == "field-inspection-crew"
     assert rw.hook_name("inspectionsDemo") == "field-inspection-demo"
     assert rw.mask("https://fn.example/api/webhook/SECRET") == "https://fn.example/api/webhook/***"
+
+
+def test_clone_plan_is_ordered_and_uses_target_manifest():
+    import clone_to_org as cto
+
+    cmds = cto.plan("https://neworg.example.test", "env", have_function=False)
+    scripts = [Path(cmd[1]).name for cmd in cmds]
+    assert scripts == ["publish_content.py", "build_forms.py", "build_fieldmaps.py", "build_quickcapture.py", "build_reports.py",
+                       "smoke_test_org.py"]
+    assert all(cmd[cmd.index("--manifest") + 1].endswith("content-manifest.neworg.json") for cmd in cmds)
+    assert "register_webhooks.py" in [Path(cmd[1]).name for cmd in cto.plan("https://x.example.test", "env", True)]
+
+
+def test_smoke_refusal_detection():
+    import smoke_test_org as st
+
+    assert st.refused({"error": {"code": 499}})
+    assert st.refused({"error": {"code": 400, "details": ["This operation is not supported."]}})
+    assert not st.refused({"count": 0})
