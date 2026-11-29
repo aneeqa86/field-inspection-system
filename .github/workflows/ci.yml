@@ -49,4 +49,6 @@ jobs:
         run: python -m pytest -q tests_py
       - name: XLSForm templates are fresh, Survey123-aware lint and pyxform conversion pass
         run: python scripts/build_forms.py --check
+      - name: Report template is fresh
+        run: python scripts/make_report_template.py --check
       - run: python -m compileall -q scripts surveys
