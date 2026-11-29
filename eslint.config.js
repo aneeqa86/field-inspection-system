@@ -24,7 +24,7 @@ export default tseslint.config(
     // Survey123 custom JavaScript: plain functions in a script file, no modules, no DOM, no network.
     // The same file is loaded by the form (pulldata("@javascript", ...)) and by the unit tests.
     files: ['surveys/*/scripts/*.js'],
-    languageOptions: { ecmaVersion: 2015, sourceType: 'script', globals: {} },
+    languageOptions: { ecmaVersion: 5, sourceType: 'script', globals: { module: 'readonly' } },
     rules: { 'no-unused-vars': 'off', '@typescript-eslint/no-unused-vars': 'off', 'no-var': 'off' }
   }
 )

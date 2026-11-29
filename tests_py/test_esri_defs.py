@@ -24,7 +24,7 @@ def test_inspection_service_has_related_defects_layer():
     assert "parentglobalid" in names(defects)
     origin = sub["relationships"][0]
     dest = defects["relationships"][0]
-    assert origin["keyField"] == "GlobalID" and origin["role"] == "esriRelRoleOrigin" and origin["relatedTableId"] == 1
+    assert origin["keyField"] == "globalid" and origin["role"] == "esriRelRoleOrigin" and origin["relatedTableId"] == 1
     assert dest["keyField"] == "parentglobalid" and dest["role"] == "esriRelRoleDestination"
 
 

@@ -47,4 +47,6 @@ jobs:
         run: python -m ruff check scripts tests_py
       - name: Tests (contract, form structure, translations, templates, pure script logic)
         run: python -m pytest -q tests_py
-      - run: python -m compileall -q scripts
+      - name: XLSForm templates are fresh, Survey123-aware lint and pyxform conversion pass
+        run: python scripts/build_forms.py --check
+      - run: python -m compileall -q scripts surveys

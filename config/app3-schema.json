@@ -21,6 +21,7 @@
       ["asset_type", "esriFieldTypeString", 8, "AssetType", "Asset type"],
       ["asset_guid", "esriFieldTypeGUID", 38, null, "Asset GlobalID (App 2)"],
       ["material", "esriFieldTypeString", 8, null, "Material"],
+      ["asset_subtype", "esriFieldTypeString", 12, null, "Valve or hydrant type"],
       ["diameter_mm", "esriFieldTypeSmallInteger", 0, null, "Diameter (mm)"],
       ["install_year", "esriFieldTypeSmallInteger", 0, null, "Install year"],
       ["pressure_zone", "esriFieldTypeString", 8, null, "Pressure zone"],

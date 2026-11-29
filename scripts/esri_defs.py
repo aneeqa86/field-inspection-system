@@ -25,10 +25,10 @@ def _base(spec_id: int, name: str, fields: list[dict], capabilities: str, extent
           attachments: bool, relationships: list[dict]) -> dict:
     d: dict[str, Any] = {
         "id": spec_id, "name": name, "type": "Feature Layer" if geometry else "Table",
-        "objectIdField": "OBJECTID", "globalIdField": "GlobalID",
+        "objectIdField": "objectid", "globalIdField": "globalid",
         "fields": [
-            {"name": "OBJECTID", "type": "esriFieldTypeOID", "alias": "OBJECTID", "nullable": False, "editable": False},
-            {"name": "GlobalID", "type": "esriFieldTypeGlobalID", "alias": "GlobalID", "length": 38, "nullable": False, "editable": False},
+            {"name": "objectid", "type": "esriFieldTypeOID", "alias": "ObjectID", "nullable": False, "editable": False},
+            {"name": "globalid", "type": "esriFieldTypeGlobalID", "alias": "GlobalID", "length": 38, "nullable": False, "editable": False},
         ] + fields,
         "hasAttachments": attachments, "supportsApplyEditsWithGlobalIds": True,
         "capabilities": capabilities, "relationships": relationships,
@@ -47,7 +47,7 @@ def relationship_defs(service: dict) -> dict[int, list[dict]]:
     out: dict[int, list[dict]] = {}
     for rid, r in enumerate(service.get("relationships", [])):
         common = {"id": rid, "name": r["name"], "cardinality": "esriRelCardinalityOneToMany", "composite": True}
-        out.setdefault(r["origin"], []).append({**common, "relatedTableId": r["destination"], "role": "esriRelRoleOrigin", "keyField": "GlobalID"})
+        out.setdefault(r["origin"], []).append({**common, "relatedTableId": r["destination"], "role": "esriRelRoleOrigin", "keyField": "globalid"})
         out.setdefault(r["destination"], []).append({**common, "relatedTableId": r["origin"], "role": "esriRelRoleDestination",
                                                      "keyField": r["destinationKey"]})
     return out

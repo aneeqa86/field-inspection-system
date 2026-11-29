@@ -148,6 +148,18 @@ def ensure_definition(item, key: str, app3: dict, app2: dict, extent: dict) -> N
         res = flc.manager.add_to_definition(body)
         if not res.get("success"):
             sys.exit(f"addToDefinition (relationships) failed: {res}")
+    # Schema evolution: add fields that the schema has and the published layer lacks (never removes or alters fields).
+    flc = FeatureLayerCollection.fromitem(item)
+    wanted = {d["name"]: d for d in defn["layers"] + defn["tables"]}
+    for lyr in list(flc.layers) + list(flc.tables):
+        spec = wanted.get(lyr.properties.name)
+        if not spec:
+            continue
+        have_fields = {f["name"].lower() for f in lyr.properties.fields}
+        new_fields = [f for f in spec["fields"] if f["name"].lower() not in have_fields]
+        if new_fields:
+            res = lyr.manager.add_to_definition({"fields": new_fields})
+            print(f"  {lyr.properties.name}: added fields {[f['name'] for f in new_fields]}: {'ok' if res.get('success') else res}")
     flc = FeatureLayerCollection.fromitem(item)
     if not (flc.properties.get("editorTrackingInfo") or {}).get("enableEditorTracking"):
         res = flc.manager.update_definition(ed.EDITOR_TRACKING)
@@ -184,6 +196,36 @@ def ensure_public_view(gis, manifest: dict, source_item, app3: dict):
     return view
 
 
+def recreate_empty(gis, manifest: dict, key: str, app3: dict) -> None:
+    """Delete one of App 3's services so the next step recreates it from the current schema. Refuses unless the item is
+    owned by the signed-in user, tagged field-inspection-system, and every layer and table holds zero records.
+    Used for schema changes that addToDefinition cannot make (for example renaming the ObjectID field)."""
+    from arcgis.features import FeatureLayerCollection
+
+    svc = app3["services"][key]
+    it = get_item(gis, manifest, key, svc["title"], "Feature Layer")
+    if it is None:
+        print(f"  {svc['title']}: nothing to recreate")
+        return
+    if it.owner != gis.users.me.username or c.APP_TAG not in it.tags:
+        sys.exit(f"Refusing to delete {it.title}: not owned by you or not tagged {c.APP_TAG}.")
+    flc = FeatureLayerCollection.fromitem(it)
+    counts = {lyr.properties.name: lyr.query(where="1=1", return_count_only=True) for lyr in list(flc.layers) + list(flc.tables)}
+    if any(counts.values()):
+        sys.exit(f"Refusing to delete {it.title}: it holds records {counts}. Export and purge first.")
+    views = [v for v in it.related_items("Service2Service", "forward")]
+    for v in views:
+        print(f"  deleting empty view {v.title}")
+        v.protect(False)
+        v.delete(permanent=True)
+    print(f"  deleting empty service {it.title} {counts}")
+    it.protect(False)
+    it.delete(permanent=True)
+    manifest["items"].pop(key, None)
+    if key == "inspectionsDemo":
+        manifest["items"].pop("inspectionsDemoView", None)
+
+
 def share(item, everyone: bool, groups: list) -> None:
     sm = item.sharing
     sm.sharing_level = "EVERYONE" if everyone else "PRIVATE"
@@ -216,6 +258,8 @@ def main() -> None:
     c.add_auth_args(ap)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--print-env", action="store_true", help="print the function's layer URL env vars and exit")
+    ap.add_argument("--recreate", action="append", default=[], metavar="KEY",
+                    help="delete and recreate an EMPTY App 3 service (inspections, inspectionsDemo, workTablesDemo, quickReports)")
     args = ap.parse_args()
     manifest = c.read_manifest(args.manifest)
     if args.print_env:
@@ -242,6 +286,12 @@ def main() -> None:
             it = get_item(gis, manifest, key, svc["title"], "Feature Layer")
             print(f"  {svc['title']}: {'exists' if it else 'would create'}")
         return
+
+    for key in args.recreate:
+        if key not in app3["services"]:
+            sys.exit(f"--recreate: unknown service key {key}")
+        recreate_empty(gis, manifest, key, app3)
+        c.write_manifest(manifest, args.manifest)
 
     ensure_folder(gis)
     crew = ensure_group(gis, manifest, "crew")

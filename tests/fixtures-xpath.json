@@ -1,0 +1,10 @@
+{
+  "xpath": {
+    "sev_score": "if(${max_severity} = 0, 1, ${max_severity} + 1)",
+    "base_score": "if(${observed_condition} >= ${sev_score}, ${observed_condition}, ${sev_score})",
+    "score_high": "if(${high_defect_count} >= 2 and ${base_score} < 5, ${base_score} + 1, ${base_score})",
+    "condition_score": "if(${observed_condition} = '', '', if(${asset_age_years} >= 50 and ${score_high} >= 3 and ${score_high} < 5, ${score_high} + 1, ${score_high}))"
+  },
+  "result": "if(${condition_score} = '', '', if(${condition_score} >= 4 or ${max_severity} >= 4, 'FAIL', 'PASS'))",
+  "priority": "if(${condition_score} = '', '', if(${condition_score} >= 5 or ${max_severity} >= 4, 'P1', if(${condition_score} = 4, 'P2', if(${condition_score} = 3, 'P3', 'P4'))))"
+}
