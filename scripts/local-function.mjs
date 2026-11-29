@@ -6,7 +6,7 @@
 //                                               to the public add-only view (exactly what the public form does), then
 //                                               calls the webhook handler with a correctly signed payload
 //
-// Needs `pnpm build` first (uses functions/dist). Demo data only: e2e writes to the sandbox, never to App 2.
+// Needs `pnpm build` first (compiles functions/dist). Demo data only: e2e writes to the sandbox, never to App 2.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
