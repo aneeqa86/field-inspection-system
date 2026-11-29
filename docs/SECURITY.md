@@ -25,6 +25,10 @@ Feature-layer webhooks in ArcGIS Online support a secret: created with a `signat
 
 Survey123's own webhooks were not used: their payload and secret support could not be verified in the current documentation, and they only fire for Survey123 clients. The URL token remains as defence in depth and would be the only control if you switch to a Survey123 webhook.
 
+## Scheduled sweep
+
+`POST /api/sweep` needs `Authorization: Bearer <WEBHOOK_URL_TOKEN>` (constant-time check; wrong token gets 404 before any ArcGIS call). It runs exactly the same validation, re-scoring and idempotent writes as the webhook. GitHub Actions holds the token as the repository secret `SWEEP_TOKEN`; the workflow prints only the outcome summary. Rotating the token means updating Vercel, `.env` and that secret.
+
 ## The payload is only a trigger
 
 - The payload's `changesUrl` is **never called** (it would receive our ArcGIS token and could point anywhere). The function takes the service name and the server generations from it, then calls `extractChanges` on the **configured** service URL. A sweep of unprocessed records covers missed deliveries.

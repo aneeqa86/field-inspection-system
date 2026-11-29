@@ -25,7 +25,7 @@ flowchart LR
 
 1. **Find:** the Field Maps map colours App 2's assets by inspection status (overdue, high risk, both) with Arcade.
 2. **Inspect:** the pop-up opens the Survey123 form pre-filled with the asset ID. The form pulls the asset's details from App 2's layer, cascades asset type > component > defect > severity, records each defect (photo, location) in a related layer, computes age, days since last inspection and an overdue flag, and scores the condition with a JavaScript function. English, Arabic and Urdu.
-3. **Close the loop:** the submission fires a signed webhook. The function trusts nothing in the payload: it re-reads the record with its own credentials, recomputes the score with the same JavaScript, and writes a work order and an inspection summary to App 2, exactly once.
+3. **Close the loop:** the submission fires a signed webhook, and a 5-minute scheduled sweep catches anything a webhook misses (in this org ArcGIS Online has not delivered webhooks yet, so the sweep does the work). The function trusts nothing in the payload: it re-reads the record with its own credentials, recomputes the score with the same JavaScript, and writes a work order and an inspection summary to App 2, exactly once.
 4. **Follow up:** open follow-ups appear in the crew's Survey123 Inbox. Passed inspections can generate a certificate (capped, because reports cost credits).
 
 Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

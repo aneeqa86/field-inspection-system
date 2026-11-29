@@ -11,4 +11,4 @@ App 3 of the ESRI portfolio: field inspection system for the App 2 water network
 | 5 | QuickCapture project template and `build_quickcapture.py` | project item created or designer steps documented | done (one designer step) |
 | 6 | `functions/`: webhook, idempotent work orders, notifier, daily cap, health, security docs | unit tests pass, Vercel-ready | done (deploy is yours) |
 | 7 | Feature report template (certificate) and `build_reports.py` | template uploaded, syntax checked | done (server check after first record) |
-| 8 | `clone_to_org.py`, `smoke_test_org.py`, all docs, `STATUS.md` | smoke test passes against the org | done (51 pass, 0 fail) |
+| 8 | `clone_to_org.py`, `smoke_test_org.py`, all docs, `STATUS.md` | smoke test passes against the org | done (63 pass, 0 fail) |

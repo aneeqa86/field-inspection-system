@@ -23,6 +23,7 @@ Endpoints after deployment:
 | `GET /api/health` | Lists which settings are present (never their values). 200 when complete, 503 otherwise. |
 | `GET /api/health?deep=1` with header `Authorization: Bearer <WEBHOOK_URL_TOKEN>` | Also gets an ArcGIS token, reads every configured layer, and adds then deletes one marker row in the **demo sandbox** Inspections table to prove write access. Never writes to App 2. |
 | `POST /api/webhook/<WEBHOOK_URL_TOKEN>` | The feature-layer webhook target. |
+| `POST /api/sweep` with `Authorization: Bearer <WEBHOOK_URL_TOKEN>` | Processes every unprocessed submission (crew and demo). Called every 5 minutes by `.github/workflows/sweep.yml`. |
 
 ## 2. Environment variables (Vercel > Settings > Environment Variables, Production)
 
@@ -74,10 +75,22 @@ Put `FUNCTION_BASE_URL=https://<your-project>.vercel.app`, `WEBHOOK_URL_TOKEN` a
 
 It creates `field-inspection-crew` on `FieldInspections` and `field-inspection-demo` on `FieldInspections_Demo` (`FeaturesCreated,FeaturesUpdated`, signed, active). `--list` shows them with the token masked; `--disable` turns them off.
 
+## 4b. Scheduled sweep (required in practice)
+
+In `grel.maps.arcgis.com` the feature-layer webhooks are registered and active, but ArcGIS Online has made **no delivery attempts** (tested 2026-11-29; change tracking records every edit). The sweep closes the loop instead: GitHub Actions calls `/api/sweep` every 5 minutes.
+
+```powershell
+# from the project folder; the token is read from .env and never printed
+(Get-Content .env | Where-Object { $_ -like 'WEBHOOK_URL_TOKEN=*' }) -replace '^WEBHOOK_URL_TOKEN=', '' | gh secret set SWEEP_TOKEN --repo aneeqa86/field-inspection-system
+gh variable set FUNCTION_BASE_URL --repo aneeqa86/field-inspection-system --body "https://<your-project>.vercel.app"
+```
+
+Run it once by hand with `gh workflow run sweep.yml`. GitHub runs schedules best effort (often a few minutes late) and pauses them after 60 days without repository activity: re-enable under Actions if that happens.
+
 ## 5. Test end to end
 
 1. Open the **public demo form** in a browser (item page > View survey, or `https://survey123.arcgis.com/share/<demo form id>`). Submit an inspection for a real asset ID (for example one from App 2's map) with observed condition **5**.
-2. Within a few minutes (the delivery delay of feature-layer webhooks is not documented; measure it once), the submission's `processing_status` becomes `WO_CREATED` and a row appears in the sandbox **WorkOrders** table with `workorder_id` `WO-<timestamp>-<suffix>`.
+2. Within about 5 to 10 minutes (the next sweep), the submission's `processing_status` becomes `WO_CREATED` and a row appears in the sandbox **WorkOrders** table with `workorder_id` `WO-<timestamp>-<suffix>`.
 3. In Vercel > Logs, find `work order` with `created: "created"`. Re-deliveries log `ALREADY_DONE`.
 4. Crew path: sign in to the crew form (field app or browser) and submit a failed inspection. The work order lands in App 2's WorkOrders table and shows in App 2's Work Orders widget.
 

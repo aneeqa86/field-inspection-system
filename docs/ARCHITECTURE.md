@@ -30,6 +30,7 @@ flowchart LR
   S123C --> SUB
   S123D --> DEMOV --> DEMO
   QC --> QR
+  GH["GitHub Actions<br/>every 5 min"] -- "/api/sweep (bearer)" --> FN
   SUB -- "signed webhook" --> FN
   DEMO -- "signed webhook" --> FN
   FN -- "extractChanges, re-read, recompute" --> SUB
@@ -54,6 +55,8 @@ flowchart LR
 | Portability | `scripts/clone_to_org.py`, `scripts/smoke_test_org.py`, `scripts/check-hardcoded-ids.mjs` | Rebuild any org from templates; verify it; fail CI on committed org values. |
 
 ## Key decisions
+
+- **Scheduled sweep as the delivery path that works today.** In this org ArcGIS Online recorded the edits but never attempted webhook deliveries (0 attempts). A GitHub Actions job calls `/api/sweep` every 5 minutes; it processes unprocessed submissions with the webhook's own logic, so the two paths cannot disagree and either one alone closes the loop.
 
 - **Feature-layer webhook, not a Survey123 webhook.** It is signed (HMAC-SHA256, `x-esriHook-Signature`), fires for every client (Survey123 field and web apps, Field Maps edits, scripts), and carries a pointer to the changes rather than the record, which suits "never trust the payload". Survey123 webhook payload and secret support could not be verified in the current docs. Trade-off: delivery is not instant (the delay is not documented; measure it after deployment) and the function needs read access to the layer, which it has anyway.
 - **App 3 owns its layers.** Submissions and defects live in App 3's services, so App 2's schema stays decoupled. The function writes a summary (`source = SURVEY`) to App 2's Inspections table for every processed submission and a work order for failed or high-severity ones.

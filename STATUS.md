@@ -16,7 +16,8 @@ Last updated 2026-11-29. Demo data throughout.
 | Function | Webhook (token + HMAC, payload as trigger, server-side re-read and re-score, idempotent writes, retries, demo cap, notifier), health and deep health | 43 function tests with an in-memory ArcGIS fake (end to end, idempotency, concurrent duplicate, retries, outage, demo routing, cap, log redaction); builds |
 | Reports | Bilingual certificate template uploaded and linked to the crew survey; capped, credit-gated generation | template tests (placeholders exist, sections balance) |
 | Function against the real org (local, not deployed) | Item-scoped app credentials (4 items) created; secrets and credentials in git-ignored `.env`; `.env.vercel` ready for Vercel's Import .env | `node scripts/local-function.mjs health`: reads all 9 layers, sandbox write ok. `e2e`: anonymous submission to the public view -> signed webhook -> 2 sandbox work orders (P1) and inspection summaries, submissions marked `WO_CREATED`, redelivery created nothing, App 2 production tables unchanged (612 / 1,721) |
-| Portability | `clone_to_org.py` (rebuild strategy runs every script against a new manifest; clone strategy experimental), `smoke_test_org.py`, hard-coded-ID check | **smoke test: 59 passed, 4 warnings, 0 failed** (warnings: webhooks and function not deployed yet, App 2 sync) |
+| Live loop | Function deployed on Vercel (Git deploys from `main`, v1.1.0); webhooks registered and active; **GitHub Actions sweep every 5 minutes** | Live: a demo submission waiting in ArcGIS Online became work order `WO-202611291638-9bd7` through the sweep workflow (HTTP 200) |
+| Portability | `clone_to_org.py` (rebuild strategy runs every script against a new manifest; clone strategy experimental), `smoke_test_org.py`, hard-coded-ID check | **smoke test: 63 passed, 1 warning, 0 failed** (warning: App 2 sync for offline areas) |
 | Docs | README, ARCHITECTURE, DEPLOY, MOVE-TO-ANOTHER-ORG, SECURITY, FIELD-GUIDE, I18N, SCHEMA-REQUESTS, DATA-SOURCES, LICENSE | |
 
 Credits used: feature storage for empty layers only (the org had 81.7 credits at the start). No reports generated, no offline areas created.
@@ -24,10 +25,8 @@ Credits used: feature storage for empty layers only (the org had 81.7 credits at
 ## Still manual for you
 
 1. ~~Secrets~~ and ~~ArcGIS credential~~: done 2026-11-29 (app credentials, item access to 4 items; the org refuses legacy API keys).
-2. **Vercel:** create the project from this repo with Root Directory `functions`, preset Other, Node 24.x. Settings > Environment Variables > **Import .env** with the git-ignored `.env.vercel` (rebuild it any time: `python scripts/make_vercel_env.py`), then delete that file. Deploy and send me the URL.
-3. *(merged into 2)*
-4. **Check the deployment:** `GET /api/health`, then the deep check (DEPLOY.md step 3).
-5. **Webhooks:** send me the function URL and I run `register_webhooks.py`, or run it yourself with `FUNCTION_BASE_URL`, `WEBHOOK_URL_TOKEN` and `WEBHOOK_SIGNATURE_KEY` in `.env` (DEPLOY.md step 4). Then re-run `smoke_test_org.py`: the 3 related warnings should become passes.
+2. ~~Vercel~~, ~~webhooks~~, ~~sweep schedule~~: done 2026-11-29. Delete `.env.vercel` and `.env.urls` from the project folder if they are still there (they hold secrets / are no longer needed).
+3. **Webhook deliveries (optional diagnosis):** ArcGIS Online shows 0 delivery attempts for both webhooks. If you want to chase it, run `vercel login` once so I can read the function's request logs, or ask Esri support whether feature-layer webhooks are available for this licence. Nothing depends on it: the sweep processes everything.
 6. **First end-to-end test:** submit one failing inspection on the public demo form (DEPLOY.md step 5). Afterwards run `build_reports.py --check-syntax` and `build_reports.py --sample <objectid>` (both free) on a crew record to validate the certificate.
 7. **QuickCapture designer, once:** open the project and add the *Full inspection* link button ([docs/FIELD-GUIDE.md](docs/FIELD-GUIDE.md#quickcapture-designer-step)). Tell me if the designer reports any problem with the scripted JSON.
 8. **Languages:** review the Urdu, and arrange a native-speaker review of the Arabic ([docs/I18N.md](docs/I18N.md)).
@@ -39,13 +38,14 @@ Credits used: feature storage for empty layers only (the org had 81.7 credits at
 ## Not verified (no browser, no device, one org)
 
 - Nothing has been opened in Survey123 (field or web app), Field Maps, QuickCapture or the designers. Specifically unconfirmed on a device: `pulldata("@layer")` lookups, the `search()` finder, the JS score in the field app, `calculationMode=whenEmpty` with the finder, the accuracy warning, RTL layout, the Inbox list, Field Maps smart forms and the `$map` nearest-asset expression, the QuickCapture JSON in the designer.
-- The webhook has not received a real delivery: the payload shape, the delay, and Esri's retry behaviour follow the documentation and are handled defensively (`extractChanges` plus a sweep of unprocessed records).
+- Feature-layer webhook delivery: registered, active and correctly scheduled, but ArcGIS Online has made 0 delivery attempts in this org; the real payload shape is therefore unseen (the function now matches by service name and logs the payload shape). The scheduled sweep is the working path.
 - Esri's server-side report syntax check (skipped while the layer is empty).
 - `clone_items` (only one org available).
 - Teams and email delivery (no channel configured).
 
 ## Decisions made
 
+- **Scheduled sweep** (GitHub Actions, every 5 minutes, bearer token in the repo secret `SWEEP_TOKEN`) because webhooks were never delivered; chosen over a Survey123 webhook, which is unsigned and only fires for Survey123 clients.
 - **Feature-layer webhook** instead of a Survey123 webhook: signed, client-independent, documented; the URL token stays as defence in depth.
 - **Two form variants from one source** because custom JavaScript is not supported in public surveys; the XPath copy is proven equal by test.
 - **Asset lookups use App 2's public view**, which works anonymously for the public form. The function uses App 2's editable layer for GlobalIDs.
