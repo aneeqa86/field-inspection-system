@@ -68,6 +68,11 @@ def discover_app2(gis, manifest: dict, env: dict) -> dict:
         if g is None:
             sys.exit(f"App 2 group '{title}' not found. Publish App 2 first, or set APP2_{key.upper()}_GROUP_ID.")
         found["groups"]["app2" + key.capitalize()] = {"id": g.id, "title": g.title}
+    # Optional: App 2's registered Application item carries the public app URL (for the status page link).
+    hits = [i for i in gis.content.search(f'tags:"{c.APP2_TAG}" AND title:"{c.APP2_APP_TITLE}"', item_type="Application", max_items=5)
+            if i.title == c.APP2_APP_TITLE and (i.url or "").startswith("https://")]
+    if hits:
+        found["items"]["app2App"] = c.item_ref(hits[0])
     return found
 
 
@@ -251,7 +256,14 @@ FUNCTION_ENV = [
 
 
 def function_env(manifest: dict) -> list[str]:
-    return [f"{name}={c.layer_url(manifest, key, lid)}" for name, key, lid in FUNCTION_ENV if key in manifest.get("items", {})]
+    items = manifest.get("items", {})
+    lines = [f"{name}={c.layer_url(manifest, key, lid)}" for name, key, lid in FUNCTION_ENV if key in items]
+    # Status page links (not secret).
+    if items.get("app2App", {}).get("url"):
+        lines.append(f"APP2_URL={items['app2App']['url'].rstrip('/')}")
+    if "demoSurvey" in items:
+        lines.append(f"DEMO_FORM_URL=https://survey123.arcgis.com/share/{items['demoSurvey']['id']}")
+    return lines
 
 
 # ---------------------------------------------------------------- main

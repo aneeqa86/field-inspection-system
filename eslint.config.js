@@ -21,6 +21,11 @@ export default tseslint.config(
     }
   },
   {
+    // Status page scripts run in the browser (served as static files by Vercel from functions/web/).
+    files: ['functions/web/**/*.js'],
+    languageOptions: { globals: { ...globals.browser } }
+  },
+  {
     // Survey123 custom JavaScript: plain functions in a script file, no modules, no DOM, no network.
     // The same file is loaded by the form (pulldata("@javascript", ...)) and by the unit tests.
     files: ['surveys/*/scripts/*.js', 'functions/src/scoring/*.cjs'],

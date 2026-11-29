@@ -1,45 +1,102 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Field Inspection System API</title>
-  <meta name="robots" content="noindex">
+  <title>Field Inspection Status</title>
+  <meta name="description" content="Recent water-asset inspections and the work orders they raised. Demo data.">
+  <!-- Calcite Design System 5.2.1 from Esri's CDN (version and paths checked 2026-11-29). -->
+  <link rel="stylesheet" href="https://js.arcgis.com/calcite-components/5.2.1/main.css">
+  <script type="module" src="https://js.arcgis.com/calcite-components/5.2.1/index.js"></script>
+  <script type="module" src="/web/status.js"></script>
   <style>
-    :root { --bg: #0f1419; --fg: #e6e9ec; --muted: #9aa5ae; --accent: #4fb3a9; --ok: #3fb950; --bad: #f85149; }
-    @media (prefers-color-scheme: light) { :root { --bg: #f7f8f9; --fg: #1c2328; --muted: #5f6b73; --accent: #1f7a72; --ok: #1a7f37; --bad: #cf222e; } }
-    * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
-    main { max-width: 640px; margin: 0 auto; padding: 56px 16px; }
-    h1 { font-size: 1.5rem; margin: 0 0 4px; }
-    .tag { color: var(--muted); margin: 0 0 28px; }
-    .status { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border: 1px solid #8883; border-radius: 10px; margin-bottom: 28px; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
-    .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); }
-    table { width: 100%; border-collapse: collapse; font-size: .95rem; }
-    td { padding: 8px 0; border-top: 1px solid #8882; vertical-align: top; }
-    td:first-child { white-space: nowrap; padding-right: 16px; font-family: ui-monospace, Consolas, monospace; font-size: .85rem; }
-    a { color: var(--accent); }
-    footer { margin-top: 32px; color: var(--muted); font-size: .85rem; }
+    body { margin: 0; background: var(--calcite-color-background); color: var(--calcite-color-text-1); font-family: var(--calcite-font-family); }
+    main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 48px; }
+    header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    h1 { font-size: 1.6rem; margin: 0 0 4px; }
+    .subtitle { margin: 0; color: var(--calcite-color-text-2); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 20px 0 28px; padding: 0; list-style: none; }
+    .tile { background: var(--calcite-color-foreground-1); border: 1px solid var(--calcite-color-border-2); border-radius: 8px; padding: 16px; }
+    .tile .value { font-size: 2rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .tile .label { color: var(--calcite-color-text-2); margin-top: 4px; }
+    .tile.alert .value { color: var(--calcite-color-status-danger); }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--calcite-color-border-2); border-radius: 8px; background: var(--calcite-color-foreground-1); }
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    caption { text-align: start; padding: 12px 14px; font-weight: 600; }
+    th, td { text-align: start; padding: 10px 14px; border-top: 1px solid var(--calcite-color-border-3); vertical-align: middle; white-space: nowrap; }
+    thead th { background: var(--calcite-color-foreground-2); font-weight: 600; }
+    tbody th { font-weight: 400; }
+    .mono { font-family: ui-monospace, Consolas, monospace; font-size: .85rem; }
+    .muted { color: var(--calcite-color-text-3); }
+    .meta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; margin-top: 12px; color: var(--calcite-color-text-2); font-size: .85rem; }
+    .state { margin: 16px 0; }
+    footer { margin-top: 32px; color: var(--calcite-color-text-3); font-size: .85rem; }
+    footer a { color: var(--calcite-color-text-link); }
+    a:focus-visible, calcite-button:focus-visible { outline: 2px solid var(--calcite-color-focus, #007ac2); outline-offset: 2px; }
   </style>
 </head>
-<body>
+<body class="calcite-mode-auto">
 <main>
-  <h1>Field Inspection System API</h1>
-  <p class="tag">Serverless back end that turns failed water-asset inspections into work orders. Demo data.</p>
-  <div class="status" role="status" aria-live="polite"><span class="dot" id="dot"></span><span id="msg">Checking health…</span></div>
-  <table>
-    <tr><td>GET /api/health</td><td>Configuration check (<a href="/api/health">open</a>)</td></tr>
-    <tr><td>POST /api/webhook/…</td><td>Signed ArcGIS Online feature-layer webhook</td></tr>
-    <tr><td>POST /api/sweep</td><td>Scheduled processing of new submissions (token required)</td></tr>
-  </table>
-  <footer>Source and docs: <a href="https://github.com/aneeqa86/field-inspection-system">github.com/aneeqa86/field-inspection-system</a></footer>
+  <header>
+    <div>
+      <h1 data-i18n="title">Field Inspection Status</h1>
+      <p class="subtitle" data-i18n="subtitle">Live view of recent water-asset inspections and the work orders they raised.</p>
+    </div>
+    <calcite-button id="lang-toggle" appearance="outline" kind="neutral" icon-start="language" label="Switch to Arabic" lang="ar">العربية</calcite-button>
+  </header>
+
+  <calcite-notice open kind="warning" icon="exclamation-mark-triangle" scale="m" width="full" style="margin-top:16px">
+    <div slot="message" data-i18n="demoNotice">Demo data. A synthetic water network for demonstration, not a real utility.</div>
+  </calcite-notice>
+
+  <nav class="actions" aria-label="Links">
+    <calcite-button id="app2-link" hidden kind="brand" scale="l" icon-start="launch" target="_blank" rel="noopener"><span data-i18n="openApp2">Open the asset risk platform (App 2)</span></calcite-button>
+    <calcite-button id="form-link" hidden appearance="outline" scale="l" icon-start="survey" target="_blank" rel="noopener"><span data-i18n="tryForm">Try the inspection form</span></calcite-button>
+  </nav>
+
+  <section aria-labelledby="tiles-label">
+    <h2 id="tiles-label" class="visually-hidden" data-i18n="tilesLabel" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Summary</h2>
+    <ul class="tiles" aria-live="polite">
+      <li class="tile"><div class="value" id="tile-today">–</div><div class="label" data-i18n="inspectionsToday">Inspections today</div></li>
+      <li class="tile alert"><div class="value" id="tile-failed">–</div><div class="label" data-i18n="failedOrHigh">Failed or high severity today</div></li>
+      <li class="tile"><div class="value" id="tile-open">–</div><div class="label" data-i18n="openWorkOrders">Open work orders</div></li>
+    </ul>
+  </section>
+
+  <div id="loading" class="state" role="status">
+    <calcite-loader inline label="Loading" scale="m"></calcite-loader> <span data-i18n="loading">Loading the latest inspections…</span>
+  </div>
+  <calcite-notice id="error" class="state" hidden open kind="danger" icon="exclamation-mark-circle" width="full">
+    <div slot="title" data-i18n="errorTitle">Status is unavailable right now</div>
+    <div slot="message" data-i18n="errorBody">The page will try again automatically in 60 seconds.</div>
+    <calcite-button id="retry" slot="actions-end" appearance="transparent" kind="neutral" icon-start="refresh"><span data-i18n="retry">Retry now</span></calcite-button>
+  </calcite-notice>
+  <calcite-notice id="empty" class="state" hidden open kind="info" icon="information" width="full">
+    <div slot="message" data-i18n="empty">No inspections yet.</div>
+  </calcite-notice>
+
+  <div id="table-wrap" class="table-wrap" hidden>
+    <table>
+      <caption data-i18n="tableCaption">Recent inspections (latest 20)</caption>
+      <thead>
+        <tr>
+          <th scope="col" data-i18n="colReference">Reference</th>
+          <th scope="col" data-i18n="colAsset">Asset</th>
+          <th scope="col" data-i18n="colType">Type</th>
+          <th scope="col" data-i18n="colScore">Condition</th>
+          <th scope="col" data-i18n="colResult">Result</th>
+          <th scope="col" data-i18n="colDate">Date</th>
+          <th scope="col" data-i18n="colWorkOrder">Work order</th>
+          <th scope="col" data-i18n="colPriority">Priority</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <div class="meta"><span id="updated" aria-live="polite"></span><span data-i18n="refreshNote">Refreshes every 60 seconds.</span></div>
+
+  <footer><a href="https://github.com/aneeqa86/field-inspection-system" data-i18n="footer">Field Inspection System, App 3 of a GIS portfolio. Source on GitHub.</a></footer>
 </main>
-<script>
-  fetch('/api/health', { cache: 'no-store' }).then(r => r.json()).then(h => {
-    document.getElementById('dot').className = 'dot ' + (h.ok ? 'ok' : 'bad')
-    document.getElementById('msg').textContent = h.ok ? 'Healthy · version ' + h.version : 'Not configured: ' + (h.missing || []).join(', ')
-  }).catch(() => { document.getElementById('dot').className = 'dot bad'; document.getElementById('msg').textContent = 'Health check unreachable' })
-</script>
 </body>
 </html>

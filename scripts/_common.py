@@ -33,6 +33,7 @@ APP2_TITLES = {
     "editService": "Water Network Assets (editable)",
     "publicView": "Water Network Assets (public view)",
 }
+APP2_APP_TITLE = "Water Network Asset Risk Platform"
 APP2_GROUP_TITLES = {"inspectors": "Water Network Inspectors", "supervisors": "Water Network Supervisors"}
 APP2_LAYERS = {"Pipes": 0, "Valves": 1, "Hydrants": 2, "Inspections": 6, "WorkOrders": 7}
 GROUPS = {

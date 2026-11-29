@@ -37,6 +37,10 @@ flowchart LR
   FN -- "crew path" --> APP2E
   FN -- "demo path, daily cap" --> SBX
   FN --> N
+  ST["Field Inspection Status page<br/>/ and GET /api/status"]
+  DEMO -. "safe fields, 60 s cache" .-> ST
+  SBX -. "work order status" .-> ST
+  ST -- "Open App 2 link" --> A2["App 2 web app"]
   SUB --> RPT
 ```
 
@@ -51,6 +55,7 @@ flowchart LR
 | Field Maps | `fieldmaps/arcade/*.arcade`, `scripts/fieldmaps_defs.py`, `scripts/build_fieldmaps.py` | Web map JSON: App 2 assets read-only with an overdue / high-risk renderer, App 3 layers with smart forms (Arcade visibility, required, editable and calculated values), Survey123 launch links, zone bookmarks, offline settings. Arcade is executed in tests with Esri's own engine (`@arcgis/core`). |
 | QuickCapture | `quickcapture/project.template.json`, `scripts/build_quickcapture.py` | `QuickCapture Project` item with a `qc.project.json` resource (layout verified in Esri's clone code). |
 | Function | `functions/` | `POST /api/webhook/<token>` and `GET /api/health`. No runtime dependencies. |
+| Status page | `functions/index.html`, `functions/web/status.js`, `functions/web/i18n.js`, `functions/src/status.ts`, `functions/api/status.ts` | Public page at the function's root: summary tiles, latest 20 inspections with their work orders, App 2 link; English and Arabic; auto-refresh 60 s. Calcite 5.2.1 from Esri's CDN, no framework, no build step (page JS type-checked with `checkJs`). `GET /api/status` queries an allow-list of fields and rebuilds each row from validated values (no names, notes, photos, locations or GlobalIDs), caps at 20 rows and 24 KB, and caches 60 s in memory plus `s-maxage=60` at Vercel's edge. Demo layers always; crew layers only with `STATUS_INCLUDE_PRODUCTION=true`. |
 | Reports | `scripts/make_report_template.py` -> `reports/inspection-certificate.docx`, `scripts/build_reports.py` | Bilingual certificate; generation capped and credit-gated. |
 | Portability | `scripts/clone_to_org.py`, `scripts/smoke_test_org.py`, `scripts/check-hardcoded-ids.mjs` | Rebuild any org from templates; verify it; fail CI on committed org values. |
 

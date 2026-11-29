@@ -17,6 +17,7 @@ Last updated 2026-11-29. Demo data throughout.
 | Reports | Bilingual certificate template uploaded and linked to the crew survey; capped, credit-gated generation | template tests (placeholders exist, sections balance) |
 | Function against the real org (local, not deployed) | Item-scoped app credentials (4 items) created; secrets and credentials in git-ignored `.env`; `.env.vercel` ready for Vercel's Import .env | `node scripts/local-function.mjs health`: reads all 9 layers, sandbox write ok. `e2e`: anonymous submission to the public view -> signed webhook -> 2 sandbox work orders (P1) and inspection summaries, submissions marked `WO_CREATED`, redelivery created nothing, App 2 production tables unchanged (612 / 1,721) |
 | Live loop | Function deployed on Vercel (Git deploys from `main`, v1.1.0); webhooks registered and active; **GitHub Actions sweep every 5 minutes** | Live: a demo submission waiting in ArcGIS Online became work order `WO-202611291638-9bd7` through the sweep workflow (HTTP 200) |
+| Status page | Public **Field Inspection Status** page at the function's root and `GET /api/status`: tiles (inspections today, failed or high severity today, open work orders), latest 20 inspections linked to their work orders, App 2 link, en/ar, 60 s refresh, loading / empty / error states | 22 tests (field allow-list, caps, empty data, cache, link safety, escaping, strings); run locally against the org: HTTP 200, 3 demo inspections each linked to its work order, 1.2 KB |
 | Portability | `clone_to_org.py` (rebuild strategy runs every script against a new manifest; clone strategy experimental), `smoke_test_org.py`, hard-coded-ID check | **smoke test: 63 passed, 1 warning, 0 failed** (warning: App 2 sync for offline areas) |
 | Docs | README, ARCHITECTURE, DEPLOY, MOVE-TO-ANOTHER-ORG, SECURITY, FIELD-GUIDE, I18N, SCHEMA-REQUESTS, DATA-SOURCES, LICENSE | |
 
@@ -35,8 +36,13 @@ Credits used: feature storage for empty layers only (the org had 81.7 credits at
 11. **Optional, App 2:** set App 2's `SURVEY123_FORM_ITEM_ID` to the crew form's item ID (`content-manifest.json` > `items.crewSurvey.id`) so App 2's Work Orders widget opens this form.
 12. **Media** for the README (planned for a later cloud session).
 
+## Status page: your step
+
+Add to Vercel (Settings > Environment Variables) and redeploy: `APP2_URL=https://water-network-asset-risk-platform.vercel.app` and `DEMO_FORM_URL` (print both with `publish_content.py --print-env`). Leave `STATUS_INCLUDE_PRODUCTION` unset to show demo data only. Without `APP2_URL` the page works but hides the App 2 button.
+
 ## Not verified (no browser, no device, one org)
 
+- The status page has not been opened in a browser (Calcite rendering, RTL layout, contrast and keyboard order are by construction and tests, not visual checks).
 - Nothing has been opened in Survey123 (field or web app), Field Maps, QuickCapture or the designers. Specifically unconfirmed on a device: `pulldata("@layer")` lookups, the `search()` finder, the JS score in the field app, `calculationMode=whenEmpty` with the finder, the accuracy warning, RTL layout, the Inbox list, Field Maps smart forms and the `$map` nearest-asset expression, the QuickCapture JSON in the designer.
 - Feature-layer webhook delivery: registered, active and correctly scheduled, but ArcGIS Online has made 0 delivery attempts in this org; the real payload shape is therefore unseen (the function now matches by service name and logs the payload shape). The scheduled sweep is the working path.
 - Esri's server-side report syntax check (skipped while the layer is empty).

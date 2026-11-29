@@ -21,12 +21,17 @@ flowchart LR
   F -- "work order + summary<br/>(idempotent)" --> W[("App 2<br/>WorkOrders, Inspections")]
   F --> N["Teams / email"]
   L -- "on request, passed only" --> R["PDF certificate<br/>(feature report)"]
+  L -. "safe fields, cached 60 s" .-> S["Field Inspection Status<br/>public page"]
+  W -. "work order status" .-> S
+  S -- "Open App 2" --> A2["App 2 asset risk platform"]
 ```
 
 1. **Find:** the Field Maps map colours App 2's assets by inspection status (overdue, high risk, both) with Arcade.
 2. **Inspect:** the pop-up opens the Survey123 form pre-filled with the asset ID. The form pulls the asset's details from App 2's layer, cascades asset type > component > defect > severity, records each defect (photo, location) in a related layer, computes age, days since last inspection and an overdue flag, and scores the condition with a JavaScript function. English, Arabic and Urdu.
 3. **Close the loop:** the submission fires a signed webhook, and a 5-minute scheduled sweep catches anything a webhook misses (in this org ArcGIS Online has not delivered webhooks yet, so the sweep does the work). The function trusts nothing in the payload: it re-reads the record with its own credentials, recomputes the score with the same JavaScript, and writes a work order and an inspection summary to App 2, exactly once.
 4. **Follow up:** open follow-ups appear in the crew's Survey123 Inbox. Passed inspections can generate a certificate (capped, because reports cost credits).
+
+5. **Show it:** the public **Field Inspection Status** page (the function's root URL) lists the latest 20 inspections, the work order each one raised, and today's totals, in English or Arabic, refreshing every minute. It reads safe fields only (no names, photos or locations) through `GET /api/status`.
 
 Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -73,7 +78,7 @@ $py = 'C:\Program Files\ArcGIS\Pro\bin\Python\envs\arcgispro-py3\python.exe'
 
 ## Deploy
 
-The function deploys to Vercel from `functions/` (Root Directory `functions`, preset Other). Settings, env vars, webhook registration and an end-to-end test: [docs/DEPLOY.md](docs/DEPLOY.md). Security model: [docs/SECURITY.md](docs/SECURITY.md).
+The function and the status page deploy to Vercel from `functions/` (Root Directory `functions`, preset Other). Status page settings: `APP2_URL`, `DEMO_FORM_URL` (both printed by `publish_content.py --print-env`) and `STATUS_INCLUDE_PRODUCTION`. Settings, env vars, webhook registration and an end-to-end test: [docs/DEPLOY.md](docs/DEPLOY.md). Security model: [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Move to another org
 

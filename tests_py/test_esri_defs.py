@@ -136,3 +136,12 @@ def test_app_token_row_access_only_where_the_function_needs_it():
         assert info["allowAnonymousToQuery"] is bool(svc.get("appTokenAccess")), key
         if svc.get("appTokenAccess"):
             assert svc["sharing"] in ("private", "groups"), f"{key} must never be public"
+
+
+def test_function_env_includes_status_page_links():
+    import publish_content as pc
+
+    m = {"items": {"app2App": {"id": "x", "url": "https://app2.example.test/"}, "demoSurvey": {"id": "d" * 32, "url": ""}}}
+    lines = dict(line.split("=", 1) for line in pc.function_env(m))
+    assert lines["APP2_URL"] == "https://app2.example.test"
+    assert lines["DEMO_FORM_URL"] == "https://survey123.arcgis.com/share/" + "d" * 32

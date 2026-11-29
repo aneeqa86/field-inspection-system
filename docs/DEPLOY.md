@@ -20,6 +20,8 @@ Endpoints after deployment:
 
 | Endpoint | Purpose |
 |---|---|
+| `/` | **Field Inspection Status** page (public). |
+| `GET /api/status` | Public JSON for the page: safe fields only, latest 20 inspections, cached about 60 seconds. |
 | `GET /api/health` | Lists which settings are present (never their values). 200 when complete, 503 otherwise. |
 | `GET /api/health?deep=1` with header `Authorization: Bearer <WEBHOOK_URL_TOKEN>` | Also gets an ArcGIS token, reads every configured layer, and adds then deletes one marker row in the **demo sandbox** Inspections table to prove write access. Never writes to App 2. |
 | `POST /api/webhook/<WEBHOOK_URL_TOKEN>` | The feature-layer webhook target. |
@@ -48,6 +50,9 @@ Print the layer URLs from your manifest (no secrets in the output):
 | `TEAMS_WEBHOOK_URL` | Teams incoming webhook or Workflows webhook URL, when `NOTIFIER=teams` | yes |
 | `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM`, `EMAIL_TO` | when `NOTIFIER=email` (`resend` or `sendgrid`) | key: yes |
 | `LOG_LEVEL` | `info` | no |
+| `APP2_URL` | App 2's public web app (status page link; from `--print-env`, found via App 2's registered Application item) | no |
+| `DEMO_FORM_URL` | Survey123 link to the public demo form (status page link; from `--print-env`) | no |
+| `STATUS_INCLUDE_PRODUCTION` | `false` (default) shows demo inspections only; `true` also lists crew inspections on the public page, safe fields only | no |
 
 Redeploy after changing variables (Vercel applies them to new deployments only).
 

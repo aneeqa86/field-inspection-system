@@ -64,6 +64,17 @@ export class FakeArcGIS {
       return /^\{?[0-9A-Fa-f-]{36}\}?$/.test(want) ? guid(have) === guid(want) : have === want
     }
     if ((m = /^CreationDate >= TIMESTAMP '([\d-]+) ([\d:]+)'$/.exec(w))) return Number(row.CreationDate) >= Date.parse(`${m[1]}T${m[2]}Z`)
+    // Status feed queries
+    if ((m = /^CreationDate >= TIMESTAMP '([\d-]+) ([\d:]+)' AND \(result = 'FAIL' OR max_severity >= 3\)$/.exec(w))) {
+      return Number(row.CreationDate) >= Date.parse(`${m[1]}T${m[2]}Z`) && (row.result === 'FAIL' || Number(row.max_severity) >= 3)
+    }
+    if ((m = /^inspection_id IN \((.*)\)$/.exec(w))) {
+      const keys = [...m[1].matchAll(/'((?:[^']|'')*)'/g)].map(x => x[1].replace(/''/g, "'"))
+      return keys.includes(String(row.inspection_id))
+    }
+    if (w === "status NOT IN ('DONE', 'CANCELLED') AND inspection_id LIKE 'INS-%-%'") {
+      return !['DONE', 'CANCELLED'].includes(String(row.status)) && /^INS-.*-.*/.test(String(row.inspection_id ?? ''))
+    }
     throw new Error(`fake: unsupported where ${w}`)
   }
 
