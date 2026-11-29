@@ -113,6 +113,17 @@ EDITOR_TRACKING = {
 }
 
 
+def editor_tracking(service: dict) -> dict:
+    """Editor tracking for one service. With appTokenAccess, rows created by others are visible and updatable for tokens
+    without a user identity. Found 2026-11-29: an app token (client_credentials) counted a demo record but got no features
+    back while allowAnonymousToQuery was false. Sharing still gates access: these services are never shared publicly
+    (smoke test), and the public demo view has only the Create capability. Delete stays off for everyone but the owner."""
+    info = dict(EDITOR_TRACKING["editorTrackingInfo"])
+    if service.get("appTokenAccess"):
+        info.update({"allowAnonymousToQuery": True, "allowAnonymousToUpdate": True})
+    return {"editorTrackingInfo": info}
+
+
 def expand_extent(extent: dict, factor: float = 0.1) -> dict:
     dx = (extent["xmax"] - extent["xmin"]) * factor
     dy = (extent["ymax"] - extent["ymin"]) * factor

@@ -15,16 +15,17 @@ Last updated 2026-11-29. Demo data throughout.
 | QuickCapture | Project item with five one-tap buttons | `qc.project.json` written and read back; template tests; smoke test |
 | Function | Webhook (token + HMAC, payload as trigger, server-side re-read and re-score, idempotent writes, retries, demo cap, notifier), health and deep health | 43 function tests with an in-memory ArcGIS fake (end to end, idempotency, concurrent duplicate, retries, outage, demo routing, cap, log redaction); builds |
 | Reports | Bilingual certificate template uploaded and linked to the crew survey; capped, credit-gated generation | template tests (placeholders exist, sections balance) |
-| Portability | `clone_to_org.py` (rebuild strategy runs every script against a new manifest; clone strategy experimental), `smoke_test_org.py`, hard-coded-ID check | **smoke test: 51 passed, 4 warnings, 0 failed** (warnings: webhooks and function not deployed yet, App 2 sync) |
+| Function against the real org (local, not deployed) | Item-scoped app credentials (4 items) created; secrets and credentials in git-ignored `.env`; `.env.vercel` ready for Vercel's Import .env | `node scripts/local-function.mjs health`: reads all 9 layers, sandbox write ok. `e2e`: anonymous submission to the public view -> signed webhook -> 2 sandbox work orders (P1) and inspection summaries, submissions marked `WO_CREATED`, redelivery created nothing, App 2 production tables unchanged (612 / 1,721) |
+| Portability | `clone_to_org.py` (rebuild strategy runs every script against a new manifest; clone strategy experimental), `smoke_test_org.py`, hard-coded-ID check | **smoke test: 59 passed, 4 warnings, 0 failed** (warnings: webhooks and function not deployed yet, App 2 sync) |
 | Docs | README, ARCHITECTURE, DEPLOY, MOVE-TO-ANOTHER-ORG, SECURITY, FIELD-GUIDE, I18N, SCHEMA-REQUESTS, DATA-SOURCES, LICENSE | |
 
 Credits used: feature storage for empty layers only (the org had 81.7 credits at the start). No reports generated, no offline areas created.
 
 ## Still manual for you
 
-1. **Secrets:** run `python scripts/generate_secrets.py` and keep the two values for steps 3 and 5.
-2. **ArcGIS credential for the function:** ArcGIS Online > Content > New item > Developer credentials > **API key credentials**, item access to `Field Inspections (crew)`, `Inspection Submissions (Demo)`, `Work Orders and Inspections (Demo sandbox)` and `Water Network Assets (editable)`. If the deep health check later shows `demoWrite` failing, create **OAuth 2.0 credentials** with the same item access instead. Details: [docs/SECURITY.md](docs/SECURITY.md#arcgis-credentials-for-the-function).
-3. **Vercel:** create the project from this repo with Root Directory `functions`, preset Other, Node 24.x, and paste the env vars ([docs/DEPLOY.md](docs/DEPLOY.md) step 2; layer URLs from `publish_content.py --print-env`). Deploy.
+1. ~~Secrets~~ and ~~ArcGIS credential~~: done 2026-11-29 (app credentials, item access to 4 items; the org refuses legacy API keys).
+2. **Vercel:** create the project from this repo with Root Directory `functions`, preset Other, Node 24.x. Settings > Environment Variables > **Import .env** with the git-ignored `.env.vercel` (rebuild it any time: `python scripts/make_vercel_env.py`), then delete that file. Deploy and send me the URL.
+3. *(merged into 2)*
 4. **Check the deployment:** `GET /api/health`, then the deep check (DEPLOY.md step 3).
 5. **Webhooks:** send me the function URL and I run `register_webhooks.py`, or run it yourself with `FUNCTION_BASE_URL`, `WEBHOOK_URL_TOKEN` and `WEBHOOK_SIGNATURE_KEY` in `.env` (DEPLOY.md step 4). Then re-run `smoke_test_org.py`: the 3 related warnings should become passes.
 6. **First end-to-end test:** submit one failing inspection on the public demo form (DEPLOY.md step 5). Afterwards run `build_reports.py --check-syntax` and `build_reports.py --sample <objectid>` (both free) on a crew record to validate the certificate.
@@ -39,7 +40,6 @@ Credits used: feature storage for empty layers only (the org had 81.7 credits at
 
 - Nothing has been opened in Survey123 (field or web app), Field Maps, QuickCapture or the designers. Specifically unconfirmed on a device: `pulldata("@layer")` lookups, the `search()` finder, the JS score in the field app, `calculationMode=whenEmpty` with the finder, the accuracy warning, RTL layout, the Inbox list, Field Maps smart forms and the `$map` nearest-asset expression, the QuickCapture JSON in the designer.
 - The webhook has not received a real delivery: the payload shape, the delay, and Esri's retry behaviour follow the documentation and are handled defensively (`extractChanges` plus a sweep of unprocessed records).
-- Whether an API key credential (or app credentials) may **edit** private hosted layers: Esri's docs do not say explicitly. The deep health check proves it after deployment.
 - Esri's server-side report syntax check (skipped while the layer is empty).
 - `clone_items` (only one org available).
 - Teams and email delivery (no channel configured).
@@ -52,6 +52,8 @@ Credits used: feature storage for empty layers only (the org had 81.7 credits at
 - **Sandbox work tables owned by App 3** (App 2's field list, App 3's service), so demo traffic never reaches App 2's production tables and App 2 needed no change.
 - **Inspection summary for every processed submission, work order only for failed or high-severity ones** (any HIGH or CRITICAL defect). Work order type: REPLACE for very poor old assets the inspector also judged poor, EXERCISE for a lone seized valve, FLUSH for low flow only, otherwise REPAIR. Due dates P1 2 days, P2 7, P3 30, P4 90 (illustrative).
 - **Demo daily cap 25**, counted on the sandbox table's server-set `CreationDate`.
+- **App-token row access** on the three services the function uses (anonymous query and update at row level, never delete), because app tokens get the anonymous editor-tracking rules; sharing stays the gate and the smoke test fails if those services are ever shared publicly. Approved by you on 2026-11-29 over switching editor tracking off.
+- **App credentials instead of an API key:** the org refuses legacy API keys; the empty item from that attempt is in the recycle bin.
 - **Lowercase `objectid`/`globalid`** (Survey123's convention): Esri's publish-time schema check needs them on repeat layers. The first services, empty and minutes old, were deleted and recreated for this; `publish_content.py --recreate` refuses to delete anything holding records.
 - **Three empty duplicate form items** left by failed first publish attempts were moved to the ArcGIS Online recycle bin (recoverable), and publishing now reuses items by title.
 - **ArcGIS API for Python 2.4.2 workarounds** (documented in code): `submission_url` item lookup during `Survey.publish`; report template upload while the layer is empty.

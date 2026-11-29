@@ -1,5 +1,5 @@
 {
-  "$comment": "App 3 owns these services. Field tuple: [name, esri type, length (0 if n/a), domain (or null), alias]. publish_content.py builds the hosted services from this file; the XLSForm tests check every form question maps to a field here. Demo data only.",
+  "$comment": "App 3 owns these services. appTokenAccess: the webhook function (app token, no user identity) must query and update rows others created; on editor-tracked layers ArcGIS Online applies the anonymous row rules to app tokens, so these services allow anonymous query/update at row level. They must never be shared publicly (smoke_test_org.py fails if they are). Field tuple: [name, esri type, length (0 if n/a), domain (or null), alias]. publish_content.py builds the hosted services from this file; the XLSForm tests check every form question maps to a field here. Demo data only.",
   "schemaVersion": "1.0.0",
   "app2SchemaVersion": "1.1.0",
   "spatialReference": { "wkid": 102100, "latestWkid": 3857 },
@@ -72,6 +72,7 @@
   "services": {
     "inspections": {
       "serviceName": "FieldInspections",
+      "appTokenAccess": true,
       "title": "Field Inspections (crew)",
       "sharing": "groups",
       "capabilities": "Create,Delete,Query,Update,Editing,ChangeTracking,Sync",
@@ -83,6 +84,7 @@
     },
     "inspectionsDemo": {
       "serviceName": "FieldInspections_Demo",
+      "appTokenAccess": true,
       "title": "Inspection Submissions (Demo)",
       "sharing": "private",
       "capabilities": "Create,Delete,Query,Update,Editing,ChangeTracking",
@@ -100,6 +102,7 @@
     },
     "workTablesDemo": {
       "serviceName": "FieldWorkTables_Demo",
+      "appTokenAccess": true,
       "title": "Work Orders and Inspections (Demo sandbox)",
       "sharing": "private",
       "capabilities": "Create,Delete,Query,Update,Editing",

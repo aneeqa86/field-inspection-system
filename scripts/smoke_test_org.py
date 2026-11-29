@@ -126,6 +126,22 @@ def main() -> int:
         else:
             rep.check(level == "PRIVATE" and crew_groups <= groups, f"sharing {key}", f"{level}, crew groups {'ok' if crew_groups <= groups else 'missing'}")
 
+    print("App-token row access (must stay private)")
+    import esri_defs as ed
+
+    for key, svc in app3["services"].items():
+        it = resolved.get(key)
+        if it is None:
+            continue
+        want = ed.editor_tracking(svc)["editorTrackingInfo"]
+        have = dict(FeatureLayerCollection.fromitem(it).properties.get("editorTrackingInfo") or {})
+        rep.check(all(have.get(k) == v for k, v in want.items()), f"{key} editor tracking as configured",
+                  f"anonymous row query={have.get('allowAnonymousToQuery')}")
+        if svc.get("appTokenAccess"):
+            level = str(it.sharing.sharing_level).split(".")[-1]
+            # Guard: these services allow row access to tokens without a user identity, so sharing is the only gate.
+            rep.check(level == "PRIVATE", f"{key} not shared with everyone or the org", level)
+
     print("Anonymous access")
     rep.check(refused(anon_get(c.layer_url(m, "inspections", 0) + "?f=json")), "crew layer refuses anonymous")
     rep.check(refused(anon_get(c.layer_url(m, "workTablesDemo", 0) + "?f=json")), "sandbox tables refuse anonymous")

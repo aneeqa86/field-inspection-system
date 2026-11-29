@@ -161,9 +161,12 @@ def ensure_definition(item, key: str, app3: dict, app2: dict, extent: dict) -> N
             res = lyr.manager.add_to_definition({"fields": new_fields})
             print(f"  {lyr.properties.name}: added fields {[f['name'] for f in new_fields]}: {'ok' if res.get('success') else res}")
     flc = FeatureLayerCollection.fromitem(item)
-    if not (flc.properties.get("editorTrackingInfo") or {}).get("enableEditorTracking"):
-        res = flc.manager.update_definition(ed.EDITOR_TRACKING)
-        print(f"  editor tracking: {'on' if res.get('success') else res}")
+    want_et = ed.editor_tracking(app3["services"][key])
+    have_et = dict(flc.properties.get("editorTrackingInfo") or {})
+    if any(have_et.get(k) != v for k, v in want_et["editorTrackingInfo"].items()):
+        res = flc.manager.update_definition(want_et)
+        anon = want_et["editorTrackingInfo"]["allowAnonymousToQuery"]
+        print(f"  editor tracking{' (app-token row access)' if anon else ''}: {'ok' if res.get('success') else res}")
     caps = app3["services"][key]["capabilities"]
     if set(caps.split(",")) - set((flc.properties.get("capabilities") or "").split(",")):
         res = flc.manager.update_definition({"capabilities": caps, "syncEnabled": "Sync" in caps.split(",")})

@@ -125,3 +125,14 @@ def test_smoke_refusal_detection():
     assert st.refused({"error": {"code": 499}})
     assert st.refused({"error": {"code": 400, "details": ["This operation is not supported."]}})
     assert not st.refused({"count": 0})
+
+
+def test_app_token_row_access_only_where_the_function_needs_it():
+    svcs = APP3["services"]
+    assert {k for k, s in svcs.items() if s.get("appTokenAccess")} == {"inspections", "inspectionsDemo", "workTablesDemo"}
+    for key, svc in svcs.items():
+        info = ed.editor_tracking(svc)["editorTrackingInfo"]
+        assert info["allowAnonymousToDelete"] is False and info["enableOwnershipAccessControl"] is False
+        assert info["allowAnonymousToQuery"] is bool(svc.get("appTokenAccess")), key
+        if svc.get("appTokenAccess"):
+            assert svc["sharing"] in ("private", "groups"), f"{key} must never be public"
