@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Field Inspection System API</title>
+  <meta name="robots" content="noindex">
+  <style>
+    :root { --bg: #0f1419; --fg: #e6e9ec; --muted: #9aa5ae; --accent: #4fb3a9; --ok: #3fb950; --bad: #f85149; }
+    @media (prefers-color-scheme: light) { :root { --bg: #f7f8f9; --fg: #1c2328; --muted: #5f6b73; --accent: #1f7a72; --ok: #1a7f37; --bad: #cf222e; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 640px; margin: 0 auto; padding: 56px 16px; }
+    h1 { font-size: 1.5rem; margin: 0 0 4px; }
+    .tag { color: var(--muted); margin: 0 0 28px; }
+    .status { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border: 1px solid #8883; border-radius: 10px; margin-bottom: 28px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
+    .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); }
+    table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+    td { padding: 8px 0; border-top: 1px solid #8882; vertical-align: top; }
+    td:first-child { white-space: nowrap; padding-right: 16px; font-family: ui-monospace, Consolas, monospace; font-size: .85rem; }
+    a { color: var(--accent); }
+    footer { margin-top: 32px; color: var(--muted); font-size: .85rem; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Field Inspection System API</h1>
+  <p class="tag">Serverless back end that turns failed water-asset inspections into work orders. Demo data.</p>
+  <div class="status" role="status" aria-live="polite"><span class="dot" id="dot"></span><span id="msg">Checking health…</span></div>
+  <table>
+    <tr><td>GET /api/health</td><td>Configuration check (<a href="/api/health">open</a>)</td></tr>
+    <tr><td>POST /api/webhook/…</td><td>Signed ArcGIS Online feature-layer webhook</td></tr>
+    <tr><td>POST /api/sweep</td><td>Scheduled processing of new submissions (token required)</td></tr>
+  </table>
+  <footer>Source and docs: <a href="https://github.com/aneeqa86/field-inspection-system">github.com/aneeqa86/field-inspection-system</a></footer>
+</main>
+<script>
+  fetch('/api/health', { cache: 'no-store' }).then(r => r.json()).then(h => {
+    document.getElementById('dot').className = 'dot ' + (h.ok ? 'ok' : 'bad')
+    document.getElementById('msg').textContent = h.ok ? 'Healthy · version ' + h.version : 'Not configured: ' + (h.missing || []).join(', ')
+  }).catch(() => { document.getElementById('dot').className = 'dot bad'; document.getElementById('msg').textContent = 'Health check unreachable' })
+</script>
+</body>
+</html>
