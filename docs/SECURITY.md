@@ -50,8 +50,12 @@ Survey123's own webhooks were not used: their payload and secret support could n
 
 Least privilege first. Never a user password, never in the repository (only in Vercel's encrypted environment variables).
 
+Tested in `grel.maps.arcgis.com` on 2026-11-29: creating an API key of the older app type is refused (*"Registering as an API Key is not supported for this item"*), so this org uses option 2. The item-scoped app credentials pass the deep health check (read every layer, write the sandbox).
+
 1. **API key credential (preferred).** ArcGIS Online > Content > New item > Developer credentials > API key credentials. Privileges: none beyond item access. Item access: add `FieldInspections`, `FieldInspections_Demo`, `FieldWorkTables_Demo` and App 2's `Water Network Assets (editable)` (four items; the limit is 100 items you own). Set an expiration and note it. Put the key in `ARCGIS_API_KEY`.
 2. **App credentials (fallback).** Developer credentials > OAuth 2.0 credentials, with the same item access. Put the client ID and secret in `ARCGIS_CLIENT_ID` and `ARCGIS_CLIENT_SECRET`. The function exchanges them at `https://www.arcgis.com/sharing/rest/oauth2/token` (`grant_type=client_credentials`) and caches the token in memory.
+
+**Editor tracking and app tokens (found 2026-11-29):** an app token has no user identity, so on layers with editor tracking ArcGIS Online applies the *anonymous* rules: with `allowAnonymousToQuery: false` the token can count records created by others but gets no features back. The function therefore needs `allowAnonymousToQuery` and `allowAnonymousToUpdate` on the two private submission services. Anonymous visitors still cannot reach those services (they are not shared publicly, and the public view has only the `Create` capability). Pending your decision; see STATUS.md.
 
 **Not verified:** Esri's documentation lists data-service item access for API keys as *"Supported, but not recommended"* and does not say explicitly that edits (`applyEdits`) are allowed with an API key or with app credentials. The deep health check (`/api/health?deep=1`) proves it by writing to the sandbox; run it after setting the credential. Creating developer credentials needs a Creator-level user type with the "Generate API keys" privilege; check that your account type has it.
 
