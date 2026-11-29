@@ -24,6 +24,16 @@ SERVICES = ("inspections", "inspectionsDemo")
 CHANGE_TYPES = "FeaturesCreated,FeaturesUpdated"
 
 
+def schedule_info(name: str, now_ms: int | None = None) -> dict:
+    """Polling schedule for the webhook, in the shape of Esri's example (name, startAt, state, recurrenceInfo).
+    Found 2026-11-29: without a name and startAt the server stored an empty schedule and never attempted a delivery.
+    30 seconds is the documented minimum interval."""
+    import time
+
+    return {"name": f"{name}-every-30s", "startAt": now_ms or int(time.time() * 1000), "state": "enabled",
+            "recurrenceInfo": {"frequency": "second", "interval": 30}}
+
+
 def hook_name(key: str) -> str:
     return f"field-inspection-{'demo' if key == 'inspectionsDemo' else 'crew'}"
 
@@ -71,12 +81,15 @@ def main() -> int:
             continue
         url = hook_url(env)
         if name in hooks:
-            hooks[name].edit(hook_url=url, change_types=CHANGE_TYPES, signature_key=env["WEBHOOK_SIGNATURE_KEY"], active=True, payload_format="json")
+            hooks[name].edit(hook_url=url, change_types=CHANGE_TYPES, signature_key=env["WEBHOOK_SIGNATURE_KEY"], active=True, payload_format="json",
+                              schedule_info=schedule_info(name))
             print(f"{item.title}: updated {name} -> {mask(url)}")
         else:
-            wm.create(name=name, hook_url=url, change_types=CHANGE_TYPES, signature_key=env["WEBHOOK_SIGNATURE_KEY"], active=True,
-                      payload_format="json", content_type="application/json")
-            print(f"{item.title}: created {name} -> {mask(url)}")
+            hook = wm.create(name=name, hook_url=url, change_types=CHANGE_TYPES, signature_key=env["WEBHOOK_SIGNATURE_KEY"], active=True,
+                             schedule_info=schedule_info(name), payload_format="json", content_type="application/json")
+            # Found 2026-11-29: create() left the webhook inactive despite active=True (arcgis 2.4.2), so activate explicitly.
+            hook.edit(active=True)
+            print(f"{item.title}: created and activated {name} -> {mask(url)}")
         manifest.setdefault("webhooks", {})[key] = {"name": name, "changeTypes": CHANGE_TYPES}
     if not args.list:
         c.write_manifest(manifest, args.manifest)

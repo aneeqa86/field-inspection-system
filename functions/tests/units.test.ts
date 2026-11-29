@@ -93,7 +93,8 @@ describe('payload parsing', () => {
     expect(() => parsePayload('not json')).toThrow(PayloadError)
     expect(() => parsePayload('[]')).toThrow(PayloadError)
     expect(() => parsePayload('{"serviceName":"a/b","layerId":0}')).toThrow(PayloadError)
-    expect(() => parsePayload('{"serviceName":"S","layerId":-1}')).toThrow(PayloadError)
+    expect(() => parsePayload('{"serviceName":"S","layerId":-2}')).toThrow(PayloadError)
+    expect(parsePayload('{"serviceName":"S"}')[0].layerId).toBe(-1)
   })
   it('derives the service name from a layer URL', () => {
     expect(serviceNameOf('https://h/o/arcgis/rest/services/FieldInspections_Demo/FeatureServer/0')).toBe('FieldInspections_Demo')

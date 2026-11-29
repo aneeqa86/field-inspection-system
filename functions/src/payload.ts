@@ -43,8 +43,10 @@ export function parsePayload (rawBody: string): WebhookEvent[] {
     const o = e as Record<string, unknown>
     const serviceName = typeof o.serviceName === 'string' ? o.serviceName : ''
     if (!SERVICE_NAME.test(serviceName)) throw new PayloadError(`event ${i}: invalid serviceName`)
-    const layerId = Number(o.layerId)
-    if (!Number.isInteger(layerId) || layerId < 0 || layerId > 1000) throw new PayloadError(`event ${i}: invalid layerId`)
+    // layerId is informational: the handler matches on the service and always processes its submissions layer.
+    const rawLayer = o.layerId
+    const layerId = rawLayer === undefined || rawLayer === null || rawLayer === '' ? -1 : Number(rawLayer)
+    if (!Number.isInteger(layerId) || layerId < -1 || layerId > 1000) throw new PayloadError(`event ${i}: invalid layerId`)
     const events = Array.isArray(o.events) ? o.events.filter((x): x is string => typeof x === 'string').slice(0, 20) : []
     return { serviceName, layerId, serverGens: parseServerGens(o.changesUrl), changeTypes: events }
   })
@@ -63,4 +65,16 @@ export function layerIdOf (layerUrl: string): number {
 
 export function serviceUrlOf (layerUrl: string): string {
   return layerUrl.replace(/\/\d+\/?$/, '')
+}
+
+/** Shape of a payload for logs: keys and value types only, never values (values may contain URLs and IDs). */
+export function describeShape (rawBody: string): unknown {
+  let data: unknown
+  try { data = JSON.parse(rawBody) } catch { return { json: false, bytes: rawBody.length } }
+  const shape = (v: unknown, depth = 0): unknown => {
+    if (Array.isArray(v)) return depth > 2 ? `array(${v.length})` : [`array(${v.length})`, v.length ? shape(v[0], depth + 1) : null]
+    if (v && typeof v === 'object') return depth > 2 ? 'object' : Object.fromEntries(Object.entries(v).slice(0, 30).map(([k, x]) => [k, shape(x, depth + 1)]))
+    return typeof v
+  }
+  return shape(data)
 }

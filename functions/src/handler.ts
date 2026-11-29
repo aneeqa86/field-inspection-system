@@ -14,7 +14,7 @@ import { ArcGISClient, ArcGISError, sqlString, type FetchLike } from './arcgis.j
 import { ConfigError, validateConfig, type Config, type Env } from './config.js'
 import { createLogger, type Logger } from './log.js'
 import { notifySafely, selectNotifier, type Notifier } from './notifier.js'
-import { layerIdOf, parsePayload, PayloadError, serviceNameOf, serviceUrlOf, type WebhookEvent } from './payload.js'
+import { describeShape, layerIdOf, parsePayload, PayloadError, serviceNameOf, serviceUrlOf, type WebhookEvent } from './payload.js'
 import { checkSignature, checkUrlToken, readBodyLimited, SIGNATURE_HEADER } from './security.js'
 import {
   assess, buildInspectionSummary, buildWorkOrder, capReached, FINAL_STATES, parseDefects, parseSubmission,
@@ -46,7 +46,9 @@ const json = (body: unknown, status = 200) => Response.json(body, { status, head
 export function targetFor (cfg: Config, e: WebhookEvent): Target | null {
   for (const path of ['production', 'demo'] as const) {
     const t = cfg[path]
-    if (serviceNameOf(t.submissionsUrl) === e.serviceName && layerIdOf(t.submissionsUrl) === e.layerId) {
+    // Match on the service only. Esri's payload layerId is informational here: the function always processes the
+    // configured submissions layer and re-reads everything itself (the payload is only a trigger).
+    if (serviceNameOf(t.submissionsUrl).toLowerCase() === e.serviceName.toLowerCase()) {
       const service = serviceUrlOf(t.submissionsUrl)
       return { path, submissionsUrl: t.submissionsUrl, defectsUrl: `${service}/${layerIdOf(t.submissionsUrl) + 1}`,
         workOrdersUrl: t.workOrdersUrl, inspectionsUrl: t.inspectionsUrl }
@@ -75,14 +77,16 @@ export async function handleWebhook (request: Request, env: Env, deps: Deps): Pr
   const raw = await readBodyLimited(request)
   if (raw === null) return json({ ok: false, error: 'payload too large' }, 413)
   if (!checkSignature(raw, request.headers.get(SIGNATURE_HEADER), cfg.signatureKey)) {
-    log.warn('rejected: bad or missing signature')
+    const h = request.headers.get(SIGNATURE_HEADER)
+    log.warn('rejected: bad or missing signature', { headerPresent: h !== null, headerLength: h?.length ?? 0, headerPrefix: h?.slice(0, 7) ?? '',
+      headerNames: Array.from(request.headers as unknown as Iterable<[string, string]>, ([k]) => k).filter(k => !/authorization|cookie/i.test(k)), shape: describeShape(raw) })
     return json({ ok: false, error: 'invalid signature' }, 401)
   }
   let events: WebhookEvent[]
   try {
     events = parsePayload(raw)
   } catch (e) {
-    log.warn('rejected: bad payload', { error: String(e) })
+    log.warn('rejected: bad payload', { error: String(e), shape: describeShape(raw) })
     return json({ ok: false, error: e instanceof PayloadError ? e.message : 'bad payload' }, 400)
   }
 
@@ -90,10 +94,14 @@ export async function handleWebhook (request: Request, env: Env, deps: Deps): Pr
   const notifier = selectNotifier(cfg, deps.fetch, log)
   const outcomes: Outcome[] = []
   let ignored = 0
+  const seen = new Set<string>()
+  log.info('webhook received', { events: events.map(e => ({ serviceName: e.serviceName, layerId: e.layerId, serverGens: e.serverGens, changeTypes: e.changeTypes })) })
   try {
     for (const e of events) {
       const target = targetFor(cfg, e)
       if (!target) { ignored++; log.info('ignored event', { serviceName: e.serviceName, layerId: e.layerId }); continue }
+      if (seen.has(target.path)) continue // one pass per service per delivery
+      seen.add(target.path)
       const ids = await changedIds(client, target, e, log)
       for (const oid of ids.slice(0, MAX_RECORDS_PER_CALL)) {
         outcomes.push(await processSubmission(client, cfg, target, oid, deps.now(), notifier, log))

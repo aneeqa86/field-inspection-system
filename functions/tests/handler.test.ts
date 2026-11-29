@@ -155,11 +155,28 @@ describe('production path', () => {
     expect(fake.calls.some(c => c.url === `${HOST}/FieldInspections/FeatureServer/extractChanges`)).toBe(true)
   })
 
-  it('ignores events for services or layers it is not configured for', async () => {
+  it('ignores services it is not configured for, but treats any layer of a configured service as a trigger', async () => {
     const a = await run(payload('SomeOtherService'))
     expect(a.json.ignored).toBe(1)
-    const b = await run(payload('FieldInspections', 1))
-    expect(b.json.ignored).toBe(1)
+    fake.add(URLS.submissions, submission({ observed_condition: 5 }))
+    const b = await run(payload('FieldInspections', 1)) // e.g. a defects-layer change, or an unexpected layerId
+    expect(b.json.ignored).toBe(0)
+    expect(b.json.outcomes[0].status).toBe('WO_CREATED')
+  })
+
+  it('accepts a payload without layerId and processes each service once per delivery', async () => {
+    fake.add(URLS.submissions, submission({ observed_condition: 5 }))
+    const body = JSON.stringify([{ serviceName: 'FieldInspections' }, { serviceName: 'FieldInspections', layerId: 1 }])
+    const { res, json } = await run(body)
+    expect(res.status).toBe(200)
+    expect(json.outcomes).toHaveLength(1)
+  })
+
+  it('logs the payload shape, never its values, when rejecting', async () => {
+    const { logger } = await run(JSON.stringify([{ serviceName: 'bad/name', changesUrl: 'https://secret.example/x' }]))
+    const all = logger.lines.join('\n')
+    expect(all).toMatch(/"serviceName":"string"/)
+    expect(all).not.toContain('secret.example')
   })
 
   it('retries transient errors and still succeeds', async () => {
